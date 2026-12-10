@@ -14,7 +14,8 @@ Juego arcade indie de manejo con vista cenital y estética de los 80 (8 bits). R
 ### Modos
 
 - **Paseo libre:** manejá por la ciudad a tu ritmo.
-- **Modo taxi:** levantá pasajeros que hacen señas en la vereda y llevalos a destino. Si manejás sin chocar, te dejan más propina. Nunca se pierde dinero.
+- **Autopista:** en paseo libre, manejá hasta la salida del norte. Vista desde atrás, con curvas, autos, colectivos y camiones, de día, de tarde o de noche. Aparecen el mar, la montaña, un parador, un peaje (no cobra) y algunos baches. Para volver, ponete a la derecha en la salida.
+- **Modo taxi:** levantá pasajeros que hacen señas en la vereda y llevalos a destino. Si manejás sin chocar, te dejan más propina. Algunos piden ir al mar o a la montaña por la autopista. Nunca se pierde dinero.
 
 ### En la ciudad
 
@@ -26,6 +27,6 @@ Un solo archivo `index.html` con JavaScript y Canvas 2D, sin frameworks ni compi
 
 ## Créditos
 
-- Juego de Prometheus.
+- Desarrollado por PrometheusIALab. © 2026 PrometheusIALab.
 - Música: melodía del Concierto para piano n.º 1, op. 23, de Piotr Ilich Chaikovski (1875, dominio público), en arreglo chiptune propio. Notas tomadas del MIDI de [flutetunes.com](https://www.flutetunes.com/). El vals alternativo es una composición original.
 - Fuente: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Google Fonts).

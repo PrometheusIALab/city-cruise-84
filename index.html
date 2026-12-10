@@ -35,16 +35,16 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
   color:var(--fg);font-size:20px;display:flex;align-items:center;justify-content:center;touch-action:none}
 .btn.down{background:rgba(242,197,61,.35);border-color:var(--accent)}
 #right{align-items:flex-end}
-#wheel{width:164px;height:164px;touch-action:none}
+#wheel{width:min(194px,49vw,46vh);height:min(194px,49vw,46vh);touch-action:none}
 #wheelSvg{width:100%;height:100%;display:block;will-change:transform}
 #shifter{width:118px;height:138px;touch-action:none}
 #shifter svg{width:100%;height:100%;display:block}
 .glab{font-family:"Press Start 2P",monospace;font-size:12px;fill:#1d1f26;text-anchor:middle}
 .glab.small{font-size:8px;fill:#3a3d47}
 .ktxt{font-family:"Press Start 2P",monospace;font-size:12px;fill:#f4f1e6;text-anchor:middle}
-@media (max-width:370px){ #wheel{width:144px;height:144px} #shifter{width:104px;height:122px} }
+@media (max-width:370px){ #wheel{width:168px;height:168px} #shifter{width:104px;height:122px} }
 #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,20,.55)}
-.card{background:var(--panel);border:3px solid var(--red);border-radius:6px;padding:22px 20px;width:min(88%,440px);text-align:center}
+.card{max-height:94%;overflow-y:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border:3px solid var(--red);border-radius:6px;padding:22px 20px;width:min(88%,440px);text-align:center}
 .card h1{font-size:20px;margin:0 0 16px;color:var(--fg);letter-spacing:1px;text-shadow:3px 3px 0 var(--red);line-height:1.5}
 .card h1 .yr{display:block;color:var(--accent);font-size:16px;margin-top:4px;text-shadow:2px 2px 0 #000}
 .card p{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;margin:0 0 12px}
@@ -120,8 +120,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <button class="mode" id="goFree">PASEO<br>LIBRE</button>
         <button class="mode" id="goTaxi">MODO<br>TAXI</button>
       </div>
-      <p class="how">En modo taxi buscás pasajeros y los llevás a destino. Sin reloj: la propina es mayor si no chocás.</p>
+      <p class="how">En modo taxi buscás pasajeros y los llevás a destino; algunos piden ir por la autopista. Sin reloj: la propina es mayor si no chocás.</p>
+      <p class="how">En paseo libre, la salida del norte te lleva a la autopista.</p>
       <p class="stats" id="stats"></p>
+      <p class="stats">Desarrollado por PrometheusIALab · © 2026</p>
     </div>
   </div>
 </div>
@@ -165,7 +167,11 @@ function setSurf(x,y,w,h,v){
 const solid = (x,y,w,h) => setSurf(x,y,w,h,3);
 // v0.12: franja de vereda alrededor de toda la ciudad (M px), con un borde sólido al final, para poder girar en los extremos
 const M = 48, MWALL = 4;
+// v0.13: salida a la autopista en el extremo norte de la calle donde arranca el auto. Cerrada en modo taxi.
+const GATE_X = 3*STEP;
+let gateOpen = true;
 function surfAt(x,y){
+  if (gateOpen && y < 0 && x >= GATE_X && x < GATE_X + RW) return 0;
   if (x<0||y<0||x>=W||y>=W){ return (x < -M+MWALL || y < -M+MWALL || x >= W+M-MWALL || y >= W+M-MWALL) ? 3 : 1; }
   return surf[Math.floor(y/CELL)*CW + Math.floor(x/CELL)]; }
 
@@ -434,6 +440,11 @@ const rim = document.createElement('canvas'); rim.width = rim.height = W + 2*M;
   r.fillStyle = P.curb; r.fillRect(M-1,M-1,W+2,1); r.fillRect(M-1,M+W,W+2,1); r.fillRect(M-1,M-1,1,W+2); r.fillRect(M+W,M-1,1,W+2);
   r.fillStyle = '#3d3a35'; r.fillRect(0,0,N,MWALL); r.fillRect(0,N-MWALL,N,MWALL); r.fillRect(0,0,MWALL,N); r.fillRect(N-MWALL,0,MWALL,N);
   r.fillStyle = '#5a564f'; r.fillRect(MWALL,MWALL,N-2*MWALL,1); r.fillRect(MWALL,N-MWALL-1,N-2*MWALL,1); r.fillRect(MWALL,MWALL,1,N-2*MWALL); r.fillRect(N-MWALL-1,MWALL,1,N-2*MWALL); }
+// v0.13: la calle sigue a través de la vereda perimetral hacia la autopista
+{ const r = rim.getContext('2d'), x = M + GATE_X;
+  r.fillStyle = P.road; r.fillRect(x,0,RW,M);
+  r.fillStyle = P.line; for (let y=2;y<M-4;y+=14) r.fillRect(x+23,y,2,8);
+  r.fillStyle = P.white; r.fillRect(x,0,1,M); r.fillRect(x+RW-1,0,1,M); }
 addBridge(true, 3, 4); addBridge(true, 6, 1); addBridge(false, 5, 4); addBridge(false, 2, 1);
 
 // ---------- Fase 2: semáforos ----------
@@ -772,7 +783,15 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- Fase 3: modo taxi ----------
 const TAXI_KEY = 'paseoRojo.taxi';
-const taxi = { on: false, money: 0, trips: 0, state: 'off', pick: null, drop: null, crashes: 0, t: 0, dist: 0 };
+const taxi = { on: false, money: 0, trips: 0, state: 'off', pick: null, drop: null, crashes: 0, t: 0, dist: 0, long: null };
+// v0.17: algunos pasajeros piden un destino por la autopista
+const LONG_CHANCE = 0.35, LONG_FARE = 600, LONG_NAME = { mar: 'al mar', montana: 'a la montaña' };
+function updateGate(){ gateOpen = !taxi.on || (taxi.state === 'ride' && !!taxi.long) || taxi.state === 'return'; }
+function payFare(fare){
+  const tip = Math.round(fare * (taxi.crashes === 0 ? 0.5 : 0.15) / 10) * 10;
+  taxi.money += fare + tip; taxi.trips++; saveTaxi();
+  toast((taxi.crashes === 0 ? 'Viaje sin golpes. ' : '') + 'Tarifa ' + money(fare) + ' y propina ' + money(tip) + '.', 4000);
+}
 try { const t = JSON.parse(localStorage.getItem(TAXI_KEY) || 'null'); if (t){ taxi.money = +t.money || 0; taxi.trips = +t.trips || 0; } } catch(e){}
 function saveTaxi(){ try { localStorage.setItem(TAXI_KEY, JSON.stringify({ money: taxi.money, trips: taxi.trips })); } catch(e){} }
 // Punto en la vereda donde está la persona (px,py) y punto del carril pegado al cordón donde para el taxi (rx,ry)
@@ -789,7 +808,7 @@ function spotBetween(x, y, dMin, dMax){
   for (let k = 0; k < 200; k++){ const s = curbSpot(), d = Math.hypot(s.rx - x, s.ry - y); if (d >= dMin && d <= dMax) return s; }
   return curbSpot();
 }
-function newFare(){ taxi.pick = spotBetween(car.x, car.y, 150, 650); taxi.drop = null; taxi.state = 'wait'; taxi.t = 0; }
+function newFare(){ taxi.long = null; taxi.pick = spotBetween(car.x, car.y, 150, 650); taxi.drop = null; taxi.state = 'wait'; taxi.t = 0; }
 function taxiNear(s){ return Math.hypot(car.x - s.rx, car.y - s.ry) < 30 && Math.abs(car.v) < 14; }
 const money = n => '$ ' + n.toLocaleString('es-AR');
 function updateTaxi(dt){
@@ -799,20 +818,25 @@ function updateTaxi(dt){
   else if (taxi.state === 'board'){
     if (Math.abs(car.v) > 25){ taxi.state = 'wait'; return; }
     if (taxi.t > 0.9){
-      taxi.drop = spotBetween(taxi.pick.rx, taxi.pick.ry, 450, 1100); taxi.drop.shirt = taxi.pick.shirt; taxi.drop.hair = taxi.pick.hair;
-      taxi.dist = Math.hypot(taxi.drop.rx - taxi.pick.rx, taxi.drop.ry - taxi.pick.ry);
+      taxi.long = taxi.force !== undefined ? (taxi.force || null) : Math.random() < LONG_CHANCE ? (Math.random() < 0.5 ? 'mar' : 'montana') : null;
       taxi.crashes = 0; taxi.state = 'ride'; taxi.t = 0;
-      toast('Subió un pasajero. Llevalo hasta la marca amarilla; la flecha indica hacia dónde.');
+      if (taxi.long){
+        const x = GATE_X + RW/2;
+        taxi.drop = { rx: x, ry: 6, px: x, py: 6, shirt: taxi.pick.shirt, hair: taxi.pick.hair };
+        updateGate();
+        toast('Quiere ir ' + LONG_NAME[taxi.long] + '. Tomá la autopista: la salida del norte.', 4500);
+      } else {
+        taxi.drop = spotBetween(taxi.pick.rx, taxi.pick.ry, 450, 1100); taxi.drop.shirt = taxi.pick.shirt; taxi.drop.hair = taxi.pick.hair;
+        taxi.dist = Math.hypot(taxi.drop.rx - taxi.pick.rx, taxi.drop.ry - taxi.pick.ry);
+        toast('Subió un pasajero. Llevalo hasta la marca amarilla; la flecha indica hacia dónde.');
+      }
     }
   }
-  else if (taxi.state === 'ride'){ if (taxiNear(taxi.drop)){ taxi.state = 'alight'; taxi.t = 0; } }
+  else if (taxi.state === 'ride'){ if (!taxi.long && taxiNear(taxi.drop)){ taxi.state = 'alight'; taxi.t = 0; } }
   else if (taxi.state === 'alight'){
     if (Math.abs(car.v) > 25){ taxi.state = 'ride'; return; }
     if (taxi.t > 0.9){
-      const fare = 50 + Math.round(taxi.dist * 0.4 / 10) * 10;
-      const tip = Math.round(fare * (taxi.crashes === 0 ? 0.5 : 0.15) / 10) * 10;
-      taxi.money += fare + tip; taxi.trips++; saveTaxi();
-      toast((taxi.crashes === 0 ? 'Viaje sin golpes. ' : '') + 'Tarifa ' + money(fare) + ' y propina ' + money(tip) + '.', 4000);
+      payFare(50 + Math.round(taxi.dist * 0.4 / 10) * 10);
       taxi.state = 'rest'; taxi.t = 0;
     }
   }
@@ -830,6 +854,7 @@ function showStats(){ const parts = [];
 showStats();
 function startMode(isTaxi){
   if (isTaxi !== taxi.on || taxi.state === 'off'){ taxi.on = isTaxi; if (isTaxi) newFare(); else taxi.state = 'off'; }
+  updateGate();
   started = true; startEl.style.display = 'none';
   musicBtn.style.display = 'block'; menuBtn.style.display = 'block';
   if (music.on) startMusic();
@@ -839,6 +864,8 @@ function startMode(isTaxi){
 document.getElementById('goFree').addEventListener('click', () => startMode(false));
 document.getElementById('goTaxi').addEventListener('click', () => startMode(true));
 menuBtn.addEventListener('click', () => {
+  if (hw.on) hwLeave();
+  hw.to = null; hw.fade = 0;
   started = false; car.v = 0; for (const k in pad) pad[k] = false; setGear('N'); wheelOff(); wheel.deg = 0;
   showStats(); startEl.style.display = 'flex';
   document.getElementById('left').style.display = 'none'; document.getElementById('right').style.display = 'none';
@@ -1004,6 +1031,7 @@ function updatePeds(dt){
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const wrap = document.getElementById('wrap');
 let vw = 200, vh = 300, mm = 50;
+const MAP_TOP = 5;                 // la página de prueba privada lo baja para que no lo tape su botón
 const cam = { x: car.x, y: car.y };
 function resize(){
   const r = wrap.getBoundingClientRect();
@@ -1061,7 +1089,7 @@ function drawTaxi(ox, oy){
     if (taxi.state === 'wait'){ const bx = Math.round(p.px - ox), by = Math.round(p.py - oy) - 9 - (Math.floor(clock*3) % 2);
       ctx.fillStyle = '#1d1d1d'; ctx.fillRect(bx-3, by-1, 7, 4); ctx.fillStyle = '#f2c53d'; ctx.fillRect(bx-2, by, 5, 1); ctx.fillRect(bx-1, by+1, 3, 1); ctx.fillRect(bx, by+2, 1, 1); }
   }
-  if (d && (taxi.state === 'ride' || taxi.state === 'alight' || taxi.state === 'rest')){
+  if (d && !taxi.long && (taxi.state === 'ride' || taxi.state === 'alight' || taxi.state === 'rest')){
     if (taxi.state !== 'rest') curbFrame(d, ox, oy);
     const fx = Math.round(d.px - ox), fy = Math.round(d.py - oy);
     if (taxi.state !== 'rest'){ ctx.fillStyle = '#1d1d1d'; ctx.fillRect(fx, fy-12, 1, 12); ctx.fillStyle = '#f2c53d'; ctx.fillRect(fx+1, fy-12, 5, 4); }
@@ -1074,11 +1102,13 @@ function drawArrow(ox, oy){
   const tg = (taxi.state === 'wait' || taxi.state === 'board') ? taxi.pick : (taxi.state === 'ride' || taxi.state === 'alight') ? taxi.drop : null;
   if (!tg) return;
   const ddx = tg.rx - car.x, ddy = tg.ry - car.y, dist = Math.hypot(ddx, ddy);
-  if (dist < 36) return;
-  const a = Math.atan2(ddy, ddx), cx = car.x - ox + Math.cos(a) * 20, cy = car.y - oy + Math.sin(a) * 20;
+  if (dist < 56) return;
+  const a = Math.atan2(ddy, ddx), cx = car.x - ox + Math.cos(a) * 40, cy = car.y - oy + Math.sin(a) * 40;
   ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); ctx.rotate(a);
-  ctx.fillStyle = '#1d1d1d'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-4, -6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#f2c53d'; ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath(); ctx.fill();
+  const shape = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); };
+  shape([[17,0],[4,-10],[4,-5],[-9,-5],[-9,5],[4,5],[4,10]], '#1d1d1d');        // borde
+  shape([[14,0],[5,-7],[5,-3],[-7,-3],[-7,3],[5,3],[5,7]], '#f2c53d');
   ctx.restore();
 }
 function txt(s,x,y,c){ ctx.fillStyle = '#000'; ctx.fillText(s,x+1,y+1); ctx.fillStyle = c; ctx.fillText(s,x,y); }
@@ -1162,6 +1192,7 @@ function render(dt){
   drawTaxi(ox, oy);
   drawCar(taxi.on ? TAXI : PLAYER, Math.round(car.x - ox), Math.round(car.y - oy), car.a);
   drawLights(ox, oy);
+  drawGate(ox, oy);
   drawZones(ox, oy);
   drawOverhead(ox, oy);
 
@@ -1177,13 +1208,16 @@ function render(dt){
   if (taxi.on){
     ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top';
     const s1 = money(taxi.money), s2 = taxi.trips + (taxi.trips === 1 ? ' VIAJE' : ' VIAJES');
-    const w = Math.max(ctx.measureText(s1).width, ctx.measureText(s2).width) + 10, bx = Math.round((vw - w) / 2);
-    ctx.fillStyle = 'rgba(12,14,22,.6)'; ctx.fillRect(bx, 4, w, 25);
-    txt(s1, bx + 5, 8, '#f2c53d'); txt(s2, bx + 5, 19, '#f4f1e6');
+    const tg_ = (taxi.state === 'wait' || taxi.state === 'board') ? taxi.pick : (taxi.state === 'ride' || taxi.state === 'alight') ? taxi.drop : null;
+    const blocks = tg_ ? Math.round(Math.hypot(tg_.rx - car.x, tg_.ry - car.y) / STEP) : 0;
+    const s3 = !tg_ ? '' : blocks < 1 ? 'MUY CERCA' : 'A ' + blocks + (blocks === 1 ? ' CUADRA' : ' CUADRAS');
+    const w = Math.max(ctx.measureText(s1).width, ctx.measureText(s2).width, ctx.measureText(s3).width) + 10, bx = Math.round((vw - w) / 2);
+    ctx.fillStyle = 'rgba(12,14,22,.6)'; ctx.fillRect(bx, 4, w, s3 ? 36 : 25);
+    txt(s1, bx + 5, 8, '#f2c53d'); txt(s2, bx + 5, 19, '#f4f1e6'); if (s3) txt(s3, bx + 5, 30, '#4ee06a');
   }
 
   // Minimapa
-  const mx = vw - mm - 5, my = 5;
+  const mx = vw - mm - 5, my = MAP_TOP;
   ctx.fillStyle = '#0d0f17'; ctx.fillRect(mx-2, my-2, mm+4, mm+4);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(world, mx, my, mm, mm); ctx.imageSmoothingEnabled = false;
   blink += dt;
@@ -1204,13 +1238,488 @@ function render(dt){
     ctx.fillStyle = '#1d1d1d'; ctx.fillRect(tx2-2, ty2-2, 5, 5); ctx.fillStyle = '#f2c53d'; ctx.fillRect(tx2-1, ty2-1, 3, 3); }
 }
 
+// ---------- v0.13: autopista (vista desde atrás). v0.14: curvas, camiones, colectivos y hora al azar ----------
+// Se entra manejando por la salida del norte y se vuelve poniéndose a la derecha cuando aparece la salida.
+// No hay reloj, daño ni game over: un golpe solo frena el auto un momento.
+const HW_LANES = [-0.66, 0, 0.66];
+const HW_SPEED = 3;                 // unidades de ruta por cada px/s de la ciudad
+const HW_Z0 = 90;                   // distancia a la que las cosas se ven a la mitad de tamaño
+const HW_FAR = 1100;                // alcance de la vista
+const HW_SPAWN = 700;               // distancia a la que aparece el tráfico
+const HW_EXIT_EVERY = 3600;         // distancia entre salidas
+const hw = { on: false, x: 0, dist: 0, cars: [], spawn: 0, exitAt: 0, warned: false, ghost: 0, shake: 0, fade: 0, to: null, bumps: 0, theme: 'noche', pan: 0, place: 'ciudad', prev: 'ciudad', mix: 1, border: -1e9, enter: null, destAt: 1e12, tollAt: 0, tollT: 0, tollWarn: false, holes: [], holeIn: 0, route: [], placeAt: 0, stopAt: 0, park: null, flash: 0 };
+// v0.15: destinos y parador
+const HW_PLACE_EVERY = 5000, HW_STOP_WAIT = 3;
+// v0.16: entrada asistida a las rampas y cambio de paisaje gradual
+const HW_RAMP_LEN = 700, HW_RAMP_X = 1.26, HW_ENTER_FROM = 0.3;
+const HW_MIX_SECONDS = 7, HW_BLEND = 900;
+function mixCol(a, b, k){ const p = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16)), x = p(a), y = p(b);
+  return 'rgb(' + x.map((v,i) => Math.round(v + (y[i]-v)*k)).join(',') + ')'; }
+// Cuánto de un destino hay en el suelo a una posición del camino (0 a 1)
+function placeK(place, wz){
+  const k = clamp((wz - hw.border) / HW_BLEND, 0, 1);
+  return (hw.place === place ? k : 0) + (hw.prev === place ? 1 - k : 0);
+}
+const HW_PLACE_NAME = { ciudad: 'CIUDAD', mar: 'MAR', montana: 'MONTAÑA' };
+
+// Autos vistos desde atrás, en pixel art
+function rearSprite(body){
+  const c = document.createElement('canvas'); c.width = 32; c.height = 22;
+  const x = c.getContext('2d'); const f = (a,b,w,h,col) => { x.fillStyle = col; x.fillRect(a,b,w,h); };
+  f(3,17,6,5,'#0d0d12'); f(23,17,6,5,'#0d0d12');                    // ruedas
+  f(8,1,16,2,shade(body,1.25)); f(6,3,20,6,shade(body,0.8));          // techo
+  f(8,3,16,5,'#8fd0f0'); f(9,3,5,2,'#e8f8ff');                       // luneta
+  f(2,9,28,9,body); f(2,9,28,2,shade(body,1.25)); f(1,11,1,6,shade(body,0.6)); f(30,11,1,6,shade(body,0.6));
+  f(4,12,7,3,'#ff4a3a'); f(21,12,7,3,'#ff4a3a'); f(5,12,2,1,'#ffd0c0'); f(22,12,2,1,'#ffd0c0');   // luces
+  f(13,13,6,3,'#f4f1e6'); f(3,17,26,2,shade(body,0.5));
+  return c;
+}
+const HW_PLAYER = rearSprite('#d62828');
+// En modo taxi el auto sigue siendo amarillo en la autopista, con su cartel en el techo
+const HW_TAXI = rearSprite('#f2c53d');
+{ const x = HW_TAXI.getContext('2d'); x.fillStyle = '#1d1d1d'; x.fillRect(12,0,8,3); x.fillStyle = '#f4f1e6'; x.fillRect(13,1,6,1); }
+const hwPlayer = () => taxi.on ? HW_TAXI : HW_PLAYER;
+
+// Colectivo y camión vistos desde atrás
+function bigSprite(kind, body){
+  const c = document.createElement('canvas'); c.width = 36; c.height = 40;
+  const x = c.getContext('2d'); const f = (a,b,w,h,col) => { x.fillStyle = col; x.fillRect(a,b,w,h); };
+  f(3,34,7,6,'#0d0d12'); f(26,34,7,6,'#0d0d12');
+  f(1,2,34,33,shade(body,0.6)); f(2,3,32,31,body); f(2,3,32,2,shade(body,1.25));
+  if (kind === 'bus'){
+    f(7,5,22,4,'#1d1d1d'); f(10,6,3,2,'#ffd23a'); f(15,6,3,2,'#ffd23a'); f(20,6,6,2,'#ffd23a');   // cartel de línea
+    f(4,11,28,10,'#8fd0f0'); f(6,12,8,2,'#e8f8ff'); f(17,11,2,10,shade(body,0.6));
+    f(2,24,32,3,'#f4f1e6');
+  } else {
+    f(17,4,2,29,shade(body,0.6)); f(6,6,1,25,shade(body,0.8)); f(29,6,1,25,shade(body,0.8));        // puertas de carga
+    f(13,18,2,6,'#d8d8d8'); f(21,18,2,6,'#d8d8d8');
+  }
+  f(3,29,6,4,'#ff4a3a'); f(27,29,6,4,'#ff4a3a'); f(14,30,8,3,'#f4f1e6'); f(2,34,32,2,'#2a2d38');
+  return c;
+}
+// ancho: fracción de la media calzada; alto: proporción; largo: distancia que ocupa
+const HW_KINDS = {
+  car:   { w: 0.50, h: 22/32, len: 18, hit: 0.38, cols: ['#2f6fd0','#e9e9e9','#4ea84a','#8f5bc4','#e07b2f','#f2c53d'], make: rearSprite },
+  bus:   { w: 0.56, h: 40/36, len: 80, hit: 0.42, cols: ['#d62828','#2f6fd0','#e07b2f','#2f9a68'], make: c => bigSprite('bus', c) },
+  truck: { w: 0.58, h: 40/36, len: 90, hit: 0.42, cols: ['#d4d0c2','#8a8fa3','#b5543c','#6a7fae'], make: c => bigSprite('truck', c) }
+};
+for (const k in HW_KINDS){ const t = HW_KINDS[k]; t.sprites = t.cols.map(t.make); }
+function mkVehicle(kind, lane, z, v){
+  const t = HW_KINDS[kind], n = Math.floor(Math.random()*t.cols.length);
+  return { kind, lane, z, v, spr: t.sprites[n], col: t.cols[n] };
+}
+// Curvas: tramos de 1400 unidades, con transición suave entre uno y otro. Positivo = dobla a la derecha.
+// Después de cada curva hay un tramo recto largo (unos 13 s en 3ra) para no marear.
+const HW_SEG = 1400, HW_BENDS = [0, 1, 0, 0, -1, 0, 0, 0.7, 0, 0, -0.8, 0];
+function curveAt(d){
+  const i = Math.floor(d / HW_SEG), a = i > 0 ? HW_BENDS[(i-1) % HW_BENDS.length] : 0, b = HW_BENDS[i % HW_BENDS.length];
+  const k = clamp((d - i*HW_SEG) / 450, 0, 1);
+  return a + (b - a) * k*k*(3 - 2*k);
+}
+// Momento del día: se sortea al entrar a la autopista, sin repetir el anterior
+const HW_THEMES = {
+  dia:   { sky:['#4aa8e8','#5cb4ec','#72c0ef','#8bcdf2','#a6daf5','#c2e6f7','#e2f3fa'], stars:false, orb:'#ffe45c', hole:null,
+           far:['#7d8fb5','#8e9fc2'], win:['#cfe6f5','#a9c8e0'], grass:['#54a846','#63ba52'], road:['#6e7180','#757889'], lamp:0 },
+  tarde: { sky:['#3b3470','#5e3f82','#8c4a85','#bd5878','#e5715f','#f6954f','#ffc46a'], stars:false, orb:'#ffb347', hole:null,
+           far:['#4a3560','#573f6c'], win:['#ffd86b','#ffb347'], grass:['#4c7a45','#588a4d'], road:['#665f74','#6d667c'], lamp:0.6 },
+  noche: { sky:['#232a63','#2d3478','#3b3f8e','#51479f','#7553a8','#a8639f','#e08a8a'], stars:true, orb:'#fff6d0', hole:'#2d3478',
+           far:['#2b2f5e','#353a72'], win:['#ffd86b','#8fe8ff'], grass:['#2f7358','#388265'], road:['#62667c','#696d84'], lamp:1 }
+};
+function pickTheme(prev){ const o = Object.keys(HW_THEMES).filter(k => k !== prev); return o[Math.floor(Math.random()*o.length)]; }
+
+function hwEnter(){
+  // La partida queda guardada en la ciudad, ya de vuelta en la salida: si se cierra la app, reaparece ahí.
+  car.x = GATE_X + 12; car.y = 8; car.a = Math.PI; save();
+  const trip = taxi.on && taxi.state === 'ride' && taxi.long;
+  const route = trip ? [trip, trip === 'mar' ? 'montana' : 'mar', 'ciudad'] : Math.random() < 0.5 ? ['mar','montana','ciudad'] : ['montana','mar','ciudad'];
+  Object.assign(hw, { on: true, x: 0, dist: 0, spawn: 120, cars: [mkVehicle('car', -0.66, 240, 55), mkVehicle('car', 0.66, 430, 55)], theme: pickTheme(hw.theme), pan: 0, park: null, flash: 0, place: 'ciudad', prev: 'ciudad', mix: 1, border: -1e9, enter: null, route, placeAt: 3000, stopAt: HW_EXIT_EVERY/2, exitAt: trip ? 1e12 : HW_EXIT_EVERY, destAt: trip ? 4400 : 1e12, tollAt: 2500, tollT: 0, tollWarn: false, holes: [], holeIn: 900, warned: false, ghost: 0, shake: 0 });
+  toast(trip ? 'Autopista. Seguí hasta la bajada naranja y arrimate a la derecha.' : 'Autopista. Para volver a la ciudad, ponete a la derecha cuando aparezca la salida.', 4000);
+}
+// Parada en el parador: carga nafta y café. Se sigue viaje al poner un cambio.
+function hwPark(kind){ hw.enter = null; if (kind === 'dest') hw.destAt = 1e12; else hw.stopAt += HW_EXIT_EVERY; hw.park = { kind: kind || 'park', t: 0, done: false }; hw.holes = []; hw.cars = []; car.v = 0; setGear('N'); }
+function hwResume(){
+  if (hw.park.kind === 'dest'){ hw.exitAt = hw.dist + HW_EXIT_EVERY/2; hw.stopAt = hw.exitAt + HW_EXIT_EVERY/2; hw.placeAt = hw.dist + 2500; hw.tollAt = hw.stopAt + 900; hw.tollT = 0; hw.warned = false; }
+  hw.park = null; hw.x = 0; hw.spawn = 200; hw.flash = 1; toast('¡Buen viaje!', 1800); }
+function hwLeave(){
+  hw.on = false; hw.cars = []; hw.park = null;
+  if (taxi.on && taxi.state === 'return'){ taxi.state = 'rest'; taxi.t = 0; }
+  updateGate();
+  car.x = GATE_X + 12; car.y = 8; car.a = Math.PI; car.v = Math.min(Math.max(car.v, 0), 25); car.steer = 0;
+  cam.x = car.x; cam.y = car.y; save();
+  toast('De vuelta en la ciudad.', 2200);
+}
+function hwGo(to){ if (!hw.to){ hw.to = to; hw.fade = 0; } }
+function updateHighwayFade(dt){
+  if (hw.to){ hw.fade = Math.min(1, hw.fade + dt*3);
+    if (hw.fade >= 1){ if (hw.to === 'highway') hwEnter(); else if (hw.to === 'park' || hw.to === 'dest') hwPark(hw.to); else hwLeave(); hw.to = null; } }
+  else if (hw.fade > 0) hw.fade = Math.max(0, hw.fade - dt*3);
+}
+function updateHighway(dt){
+  let steer = 0, gas = false, brake = false;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) steer -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) steer += 1;
+  if (steer === 0) steer = wheelSteer();
+  if (keys.has('ArrowUp') || keys.has('KeyW')) gas = true;
+  if (keys.has('ArrowDown') || keys.has('KeyS') || keys.has('Space')) brake = true;
+  hw.flash = Math.max(0, hw.flash - dt*2);
+  if (hw.park){
+    const dest = hw.park.kind === 'dest';
+    car.v = 0; hw.shake = 0; hw.park.t += dt;
+    if (!hw.park.done && hw.park.t >= HW_STOP_WAIT){ hw.park.done = true;
+      if (dest){ payFare(LONG_FARE); taxi.long = null; taxi.state = 'return'; }
+      else { extra.fuel = 1; extra.fills++; extra.meals++; saveExtra(); toast('Tanque lleno y café listo. Poné 1 para seguir.', 3500); } }
+    if (hw.park.done && (gas || ['1','2','3'].includes(gear))) hwResume();
+    return;
+  }
+  let v = Math.max(0, car.v);
+  // En la autopista no hay marcha atrás: R y N frenan.
+  const cap = gear === 'N' || gear === 'R' ? 0 : GEAR_MAX[gear];
+  if (brake) v = Math.max(0, v - 170*dt);
+  else if (gas) v = Math.min(GEAR_MAX['3'], v + 50*dt);
+  else if (cap === 0) v = Math.max(0, v - HANDBRAKE*dt*0.5);
+  else if (v < cap) v = Math.min(cap, v + 50*dt);
+  else v -= Math.min(v - cap, 60*dt);
+  car.steer += (steer - car.steer) * Math.min(1, 9*dt);
+  const bend = curveAt(hw.dist), push = bend * Math.pow(v / GEAR_MAX['3'], 2) * 0.6;
+  // Entrada asistida: al arrimarse a la rampa, el auto entra solo y ya no hace falta sostener el volante.
+  const toExit = hw.exitAt - hw.dist, toStop = hw.stopAt - hw.dist, toDest = hw.destAt - hw.dist;
+  if (!hw.enter && !hw.to && hw.x > HW_ENTER_FROM){
+    if (toExit <= HW_RAMP_LEN) hw.enter = 'city';
+    else if (toStop <= HW_RAMP_LEN && toStop > -80) hw.enter = 'park';
+    else if (toDest <= HW_RAMP_LEN && toDest > -80) hw.enter = 'dest';
+    if (hw.enter) toast({ city: 'Entrando a la salida.', park: 'Entrando al parador.', dest: 'Bajando a destino.' }[hw.enter], 1800);
+  }
+  if (hw.enter && steer < -0.5 && hw.x < 0.9) hw.enter = null;          // volante a la izquierda: se cancela
+  if (hw.enter) hw.x = Math.min(HW_RAMP_X, hw.x + 1.3*dt);
+  else hw.x = clamp(hw.x + (car.steer * 1.5 * Math.min(1, v/30) - push) * dt, -0.86, 0.86);
+  if (!hw.enter && Math.abs(hw.x) > 0.82 && v > 35){ v = Math.max(35, v - 90*dt); hw.shake = Math.max(hw.shake, 0.35); }   // banquina
+  hw.pan -= bend * v * dt * 0.12;
+  // Peaje: el auto frena solo, espera la barrera y sigue. No cobra.
+  const toll = hw.tollAt - hw.dist;
+  if (!hw.enter){
+    if (!hw.tollWarn && toll > 0 && toll < 800){ hw.tollWarn = true; toast('Peaje adelante: el auto frena solo.', 2500); }
+    if (hw.tollT < 1.2 && toll > 0 && toll < 600){
+      v = Math.min(v, Math.max(0, (toll - 35) * 0.35));
+      if (toll <= 42){ hw.tollT += dt; if (hw.tollT >= 1.2) toast('Barrera arriba. ¡Buen viaje!', 1800); }
+    }
+  }
+  if (toll < -150){ hw.tollAt += HW_EXIT_EVERY*2; hw.tollT = 0; hw.tollWarn = false; }
+  car.v = v;
+  const speed = v * HW_SPEED, step = speed * dt;
+  hw.dist += step;
+  extra.fuel = Math.max(0, extra.fuel - v*dt / FUEL_RANGE); odo += v*dt;
+
+  // Baches: pocos, lejos del peaje y de las rampas. Solo frenan y sacuden.
+  hw.holeIn -= step;
+  if (hw.holeIn <= 0){
+    const at = hw.dist + HW_SPAWN;
+    if ([hw.tollAt, hw.exitAt, hw.stopAt, hw.destAt].every(m => m - at < -200 || m - at > 750)){ hw.holes.push({ lane: pick3(), z: HW_SPAWN }); hw.holeIn = 1300 + Math.random()*1300; }
+    else hw.holeIn = 200;
+  }
+  for (const h of hw.holes){
+    const before = h.z; h.z -= step;
+    if (before >= 8 && h.z < 8 && !hw.enter && Math.abs(h.lane - hw.x) < 0.24){
+      car.v *= 0.65; hw.shake = 1; hw.bumps++; if (taxi.state === 'ride') taxi.crashes++; toast('¡Bache!', 900);
+    }
+  }
+  hw.holes = hw.holes.filter(h => h.z > -40);
+
+  hw.spawn -= step;
+  if (hw.spawn <= 0 && !hw.enter){
+    // Un vehículo por tanda: siempre quedan dos carriles libres.
+    const r = Math.random(), kind = r < 0.7 ? 'car' : r < 0.85 ? 'bus' : 'truck';
+    hw.cars.push(mkVehicle(kind, pick3(), HW_SPAWN, kind === 'car' ? 45 + Math.random()*35 : 40 + Math.random()*18));
+    hw.spawn = 210 + Math.random()*170;
+  }
+  hw.ghost = Math.max(0, hw.ghost - dt); hw.shake = Math.max(0, hw.shake - dt*3);
+  for (const c of hw.cars){
+    const t = HW_KINDS[c.kind];
+    let cv_ = c.v;
+    const same = Math.abs(c.lane - hw.x) < t.hit;
+    if (same && c.z + t.len < 0 && c.z > -t.len - 90) cv_ = Math.min(cv_, speed);          // el de atrás espera
+    for (const o of hw.cars) if (o !== c && o.lane === c.lane && o.z > c.z && o.z - c.z < 60 + t.len) cv_ = Math.min(cv_, o.v);
+    const before = c.z;
+    c.z += (cv_ - speed) * dt;
+    if (hw.enter) continue;
+    if (same && before >= 14 && c.z < 30 && speed > cv_){
+      c.z = Math.max(c.z, 30);
+      car.v = Math.min(car.v, cv_ / HW_SPEED * 0.6);
+      if (hw.ghost <= 0){ hw.ghost = 1.2; hw.shake = 1; hw.bumps++; if (taxi.state === 'ride') taxi.crashes++; }
+    } else if (c.z < 14 && c.z + t.len > 0 && Math.abs(c.lane - hw.x) < t.hit - 0.04){
+      hw.x = clamp(c.lane + (hw.x >= c.lane ? 1 : -1) * (t.hit - 0.04), -0.86, 0.86);      // al costado: lo corre sin atravesarlo
+      hw.shake = Math.max(hw.shake, 0.4);
+    }
+  }
+  hw.cars = hw.cars.filter(c => c.z + HW_KINDS[c.kind].len > -60 && c.z < HW_FAR + 60);
+
+  const left = hw.exitAt - hw.dist;
+  if (!hw.warned && left < 1500){ hw.warned = true; toast('Salida a la ciudad: ponete a la derecha.', 3000); }
+  if (hw.enter){
+    const to = hw.enter === 'city' ? left : (hw.enter === 'park' ? hw.stopAt : hw.destAt) - hw.dist;
+    if (to <= 150 && hw.x >= HW_RAMP_X - 0.1) hwGo(hw.enter);
+  } else {
+    if (left <= 0 && !hw.to){ hw.exitAt = hw.dist + HW_EXIT_EVERY; hw.stopAt = hw.dist + HW_EXIT_EVERY/2; hw.warned = false; toast('Seguís de paseo. Pronto hay otra salida.', 2200); }
+    if (hw.dist >= hw.stopAt + 80 && !hw.to) hw.stopAt += HW_EXIT_EVERY;
+    if (hw.dist >= hw.destAt + 80 && !hw.to){ hw.destAt += HW_EXIT_EVERY; toast('Se pasó la bajada. Hay otra más adelante.', 2500); }
+  }
+  hw.mix = Math.min(1, hw.mix + dt / HW_MIX_SECONDS);
+  if (hw.dist >= hw.placeAt){
+    hw.prev = hw.place; hw.mix = 0; hw.border = hw.dist + 250;
+    hw.place = hw.route[0]; hw.route.push(hw.route.shift()); hw.placeAt += HW_PLACE_EVERY;
+    if (hw.destAt < 1e12) hw.placeAt = 1e12;                          // con pasajero, el paisaje queda en el destino
+    toast({ mar: 'Llegando al mar.', montana: 'Llegando a la montaña.', ciudad: 'Se vuelve a ver la ciudad.' }[hw.place], 2800);
+  }
+  saveT += dt; if (saveT > 2){ saveT = 0; saveExtra(); }
+}
+function pick3(){ return HW_LANES[Math.floor(Math.random()*3)]; }
+
+// Cartel de ruta sobre dos postes
+function roadSign(x, y, s, half, text, color){
+  const w = Math.max(10, Math.round(half*0.9*s)), h = Math.max(5, Math.round(w*0.36)), top = y - Math.round(100*s) - h;
+  x -= w>>1;
+  const f = (a,b,c,d,col) => { ctx.fillStyle = col; ctx.fillRect(a,b,c,d); };
+  f(x + 2, top + h, Math.max(1, Math.round(3*s)), y - top - h, '#8d8f99'); f(x + w - 4, top + h, Math.max(1, Math.round(3*s)), y - top - h, '#8d8f99');
+  f(x, top, w, h, '#f4f1e6'); f(x+1, top+1, w-2, h-2, color);
+  if (w > text.length*6 + 6){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    txt(text, x + (w>>1), top + (h>>1), '#ffffff'); ctx.textAlign = 'left'; }
+}
+// El parador visto desde la playa de estacionamiento
+function renderParador(){
+  const th = HW_THEMES[hw.theme], f = (x,y,w,h,c) => { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); };
+  const hz_ = Math.round(vh*0.34), band = Math.ceil(hz_ / th.sky.length), cx = Math.round(vw/2), base = Math.round(vh*0.56);
+  th.sky.forEach((c,i) => f(0, i*band, vw, band, c));
+  f(0, hz_, vw, base - hz_, th.grass[0]); f(0, base, vw, vh - base, th.road[0]);
+  const k = clamp(hw.park.t / HW_STOP_WAIT, 0, 1);
+  if (hw.park.kind === 'dest'){
+    const sea = hw.place === 'mar';
+    if (sea){ f(0, hz_, vw, 34, hw.theme === 'noche' ? '#1d4f86' : '#2f86c8'); f(0, hz_ + 34, vw, base - hz_ - 34, '#e3cf8f');
+      for (let i=0;i<10;i++) f((i*41 + Math.floor(clock*6)) % vw, hz_ + 5 + (i%5)*6, 6, 1, '#e8f6ff'); }
+    else for (const [mx_, h] of [[0.18, 60], [0.55, 84], [0.88, 52]]) for (let r=0; r<h; r++)
+      f(Math.round(vw*mx_) - r, hz_ - h + r + 14, r*2 + 1, 1, r < h*0.2 ? '#eef2f8' : th.far[0]);
+    const cw_ = 54, ch_ = Math.round(cw_*22/32), cy_ = base + 14;
+    f(cx - (cw_>>1) + 3, cy_ + ch_ - 3, cw_ - 6, 5, 'rgba(0,0,0,.35)'); ctx.drawImage(hwPlayer(), cx - (cw_>>1), cy_, cw_, ch_);
+    // el pasajero baja y se aleja
+    { const x = Math.round(cx - 36 - 24*k), y = Math.round(cy_ + 24 - 34*k), wave = hw.park.done && Math.floor(clock*4) % 2;
+      f(x-6, y+1, 14, 3, 'rgba(0,0,0,.3)'); f(x-4, y-8, 3, 9, '#2a2d38'); f(x+2, y-8, 3, 9, '#2a2d38');     // piernas
+      f(x-5, y-20, 11, 12, taxi.drop.shirt); f(x-7, y-19, 2, 10, taxi.drop.shirt);
+      if (hw.park.done) f(x+6, y-26 + (wave ? 2 : 0), 2, 8, taxi.drop.shirt); else f(x+6, y-19, 2, 10, taxi.drop.shirt);
+      f(x-3, y-28, 7, 8, '#e0ac82'); f(x-3, y-30, 7, 4, taxi.drop.hair); }
+    ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    f(cx-52, hz_ - 76, 104, 15, '#c4561c'); txt(sea ? 'MAR' : 'MONTAÑA', cx, hz_ - 72, '#ffffff');
+    txt(hw.park.done ? 'PONÉ 1 PARA VOLVER' : 'LLEGAMOS', cx, cy_+ch_+23, '#ffffff'); ctx.textAlign = 'left';
+    return;
+  }
+  const w = Math.min(150, vw - 24), x = cx - (w>>1), top = base - 52;
+  f(x, top, w, 52, '#e9e2cf'); f(x-4, top-8, w+8, 9, '#d62828'); f(x-4, top+1, w+8, 2, '#8f1d1d');
+  for (const wx of [x+8, x+w-44]){ f(wx, top+12, 36, 24, '#2a2d38'); f(wx+2, top+14, 32, 20, th.lamp ? '#ffd86b' : '#8fd0f0'); f(wx+17, top+14, 2, 20, '#2a2d38'); }
+  f(cx-9, top+20, 18, 32, '#7a4a3a'); f(cx+4, top+36, 2, 3, '#f2c53d');
+  ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  f(cx-34, top-24, 68, 15, '#1f5fae'); txt('PARADOR', cx, top-20, '#ffffff');
+  // surtidor y auto estacionado
+  f(x+4, base+4, 12, 24, '#d62828'); f(x+6, base+7, 8, 7, '#f4f1e6'); f(x+16, base+12, 2, 14, '#1d1d1d');
+  const cw = 54, ch = Math.round(cw*22/32), cy = base + 14;
+  f(cx - (cw>>1) + 3, cy + ch - 3, cw - 6, 5, 'rgba(0,0,0,.35)'); ctx.drawImage(hwPlayer(), cx - (cw>>1), cy, cw, ch);
+  f(cx-41, cy+ch+10, 82, 8, '#0d0f17'); f(cx-40, cy+ch+11, Math.round(80*k), 6, '#4ee06a');
+  txt(hw.park.done ? 'PONÉ 1 PARA SEGUIR' : 'NAFTA Y CAFÉ', cx, cy+ch+23, '#ffffff');
+  ctx.textAlign = 'left';
+}
+function renderHighway(){
+  if (hw.park) return renderParador();
+  const hz_ = Math.round(vh * 0.34), py = Math.round(vh * 0.68), half = Math.min(vw * 0.46, vh * 0.55);
+  const camX = hw.x * 0.45;
+  const sx = hw.shake > 0 ? Math.round(Math.sin(clock*60) * hw.shake * 3) : 0;
+  const th = HW_THEMES[hw.theme];
+  // Desvío lateral por la curva según la distancia (doble integral de la curvatura que viene adelante)
+  const BSTEP = 40, bends = [0];
+  for (let i=1, slope=0, off=0; i<=28; i++){ slope += curveAt(hw.dist + (i-0.5)*BSTEP) * 1.7e-5 * BSTEP; off += slope * BSTEP; bends.push(off); }
+  const bendAt = z => { const q = clamp(z / BSTEP, 0, 27.99), i = Math.floor(q); return bends[i] + (bends[i+1] - bends[i]) * (q - i); };
+  const px = (lane, s) => Math.round(vw/2 + (lane - camX + bendAt(HW_Z0/s - HW_Z0)) * half * s + sx);
+  const yAt = s => Math.round(hz_ + (py - hz_) * s);
+  const scaleAt = z => HW_Z0 / (HW_Z0 + z);
+  const f = (x,y,w,h,c) => { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); };
+
+  // Cielo según la hora
+  const sky = th.sky;
+  const band = Math.ceil(hz_ / sky.length);
+  sky.forEach((c,i) => f(0, i*band, vw, band, c));
+  if (th.stars){ ctx.fillStyle = '#ffffff';
+    for (let i=0;i<40;i++) ctx.fillRect((i*73) % vw, (i*37) % Math.max(1, Math.round(hz_*0.55)), 1, 1); }
+  const ox_ = Math.round(vw*0.2), oy_ = Math.round(hz_ * (hw.theme === 'tarde' ? 0.66 : 0.42));
+  disc2(ox_, oy_, 8, th.orb); if (th.hole) disc2(ox_+3, oy_-2, 7, th.hole);
+  if (hw.theme === 'dia') for (const [cx,cy] of [[0.62,0.25],[0.85,0.45],[0.4,0.55]]){
+    const x = Math.round(vw*cx), y = Math.round(hz_*cy); disc2(x,y,5,'#ffffff'); disc2(x+7,y-2,7,'#ffffff'); disc2(x+15,y,5,'#ffffff'); }
+  // El paisaje anterior se hunde mientras el nuevo asoma
+  const m = hw.mix*hw.mix*(3 - 2*hw.mix);
+  const backdrop = (place, alpha, drop) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, hz_); ctx.clip(); ctx.translate(0, Math.round(drop)); ctx.globalAlpha = alpha;
+  if (place === 'ciudad'){
+  // Edificios del horizonte, que se desplazan en las curvas
+  const n_ = Math.ceil(vw/17) + 2, span = n_*17;
+  for (let i=0; i<n_; i++){
+    const x = Math.round((((i*17 + hw.pan) % span) + span) % span) - 17, h = 14 + (i*37) % 34;
+    f(x, hz_-h, 15, h, th.far[i%2]);
+    for (let wy=hz_-h+3; wy<hz_-3; wy+=5) for (let wx=2; wx<13; wx+=4)
+      if ((wx*7 + wy*3 + i) % 5 < 3) f(x+wx, wy, 2, 2, th.win[(wx+wy)%2]);
+  }
+  } else if (place === 'montana'){
+    const step = 62, n = Math.ceil(vw/step) + 3, span = n*step;
+    for (let i=0; i<n; i++){
+      const x = Math.round((((i*step + hw.pan*0.6) % span) + span) % span) - step, h = 34 + (i*29) % 30;
+      for (let r=0; r<h; r++){ const hw_ = Math.round(r*0.9) + 1;
+        f(x - hw_, hz_ - h + r, hw_*2, 1, r < h*0.2 ? '#eef2f8' : th.far[i%2]); }
+    }
+  } else {
+    f(0, hz_ - 12, vw, 12, hw.theme === 'noche' ? '#1d4f86' : '#2f86c8');
+    for (let i=0;i<14;i++) f((i*41 + Math.floor(clock*6)) % vw, hz_ - 10 + (i%5)*2, 4, 1, '#bfe6ff');
+    for (const [k,off] of [[0,0.25],[1,0.7]]){ const x = Math.round((((vw*off + hw.pan*0.4) % vw) + vw) % vw), y = hz_ - 13 + k*2;
+      for (let r=0;r<10;r++) f(x - (r>>1), y - 10 + r, (r>>1)+1, 1, '#ffffff'); f(x-6, y, 14, 3, '#7a3b2e'); }
+  }
+
+    ctx.restore();
+  };
+  if (m < 1){ backdrop(hw.prev, 1 - m, m*40); backdrop(hw.place, m, (1 - m)*40); }
+  else backdrop(hw.place, 1, 0);
+
+  // Suelo y ruta, línea por línea
+  const exitZ = hw.exitAt - hw.dist, destZ = hw.destAt - hw.dist;
+  for (let y = hz_; y < vh; y++){
+    const s = Math.max(0.02, (y - hz_ + 0.5) / (py - hz_)), z = HW_Z0 / s - HW_Z0;
+    const wz = z + hw.dist, odd = Math.floor(wz / 60) % 2 === 0;
+    f(0, y, vw, 1, th.grass[odd ? 0 : 1]);
+    const sea = placeK('mar', wz);
+    if (sea > 0){                                    // mar a la izquierda, arena a la derecha
+      const night = hw.theme === 'noche';
+      const shore = px(-1.55 - (1 - sea)*5, s), mid = Math.max(0, px(0, s));
+      f(mid, y, vw - mid, 1, mixCol(th.grass[odd ? 0 : 1], night ? '#8d8160' : '#e3cf8f', sea));
+      if (shore > 0){ f(0, y, shore, 1, night ? (odd ? '#1d4f86' : '#245c96') : (odd ? '#2f86c8' : '#3b95d6')); f(shore - 2, y, 3, 1, '#e8f6ff'); }
+    }
+    const l = px(-1, s), r = px(1, s), edge = Math.max(1, Math.round(3*s));
+    f(l - edge*3, y, r - l + edge*6, 1, odd ? '#e8e4d8' : '#d62828');
+    f(l, y, r - l, 1, th.road[odd ? 0 : 1]);
+    // Rampas a la derecha: verde para volver a la ciudad, amarilla para el parador
+    for (const [rz, col] of [[exitZ, '#4ee06a'], [hw.stopAt - hw.dist, '#f2c53d'], [destZ, '#ff8a3a']]) if (z > rz - HW_RAMP_LEN && z < rz + 80){
+      const rr = px(1.55, s); f(r, y, rr - r, 1, th.road[0]); f(rr, y, edge*3, 1, col);
+      if (Math.floor(wz / 30) % 2) f(px(0.55, s), y, Math.max(1, px(0.78, s) - px(0.55, s)), 1, col);
+    }
+    f(l, y, edge, 1, '#f4f1e6'); f(r - edge, y, edge, 1, '#f4f1e6');
+    if (Math.floor(wz / 36) % 2 === 0) for (const d of [-0.33, 0.33]) f(px(d, s), y, edge, 1, '#f4f1e6');
+  }
+
+  // Objetos, de lejos a cerca
+  const objs = [];
+  const gap = 150;
+  for (let k = Math.floor(hw.dist / gap) + Math.ceil(HW_FAR / gap); k * gap - hw.dist > -30; k--){
+    const z = k*gap - hw.dist;
+    objs.push({ z, kind: 'lamp', side: -1 }, { z, kind: 'lamp', side: 1 });
+    objs.push({ z: z + gap/2, kind: 'palm', side: k % 2 ? -1 : 1 });
+  }
+  for (const c of hw.cars) objs.push({ z: c.z, kind: 'car', c });
+  if (exitZ < HW_FAR) objs.push({ z: Math.max(exitZ, -30), kind: 'sign', lane: 1.75, text: 'SALIDA \u2198', color: '#1f7a46' });
+  if (hw.stopAt - hw.dist < HW_FAR) objs.push({ z: Math.max(hw.stopAt - hw.dist, -30), kind: 'sign', lane: 1.75, text: 'PARADOR', color: '#1f5fae' });
+  if (hw.placeAt - hw.dist < HW_FAR) objs.push({ z: Math.max(hw.placeAt - hw.dist, -30), kind: 'sign', lane: -1.2, text: HW_PLACE_NAME[hw.route[0]], color: '#7a4a2a' });
+  if (destZ < HW_FAR) objs.push({ z: Math.max(destZ, -30), kind: 'sign', lane: 1.75, text: HW_PLACE_NAME[taxi.long] || 'DESTINO', color: '#c4561c' });
+  const tollZ = hw.tollAt - hw.dist;
+  if (tollZ < HW_FAR && tollZ > -30) objs.push({ z: tollZ, kind: 'toll' });
+  for (const h of hw.holes) objs.push({ z: h.z + 1, kind: 'hole', lane: h.lane });
+  objs.push({ z: 0, kind: 'me' });
+  objs.sort((a,b) => b.z - a.z);
+  ctx.imageSmoothingEnabled = false;
+  const cw = half * 0.5;
+  for (const o of objs){
+    if (o.z > HW_FAR) continue;
+    const s = scaleAt(Math.max(o.z, -30)), y = yAt(s);
+    if (o.kind === 'car' || o.kind === 'me'){
+      const me = o.kind === 'me', t = HW_KINDS[me ? 'car' : o.c.kind], spr = me ? hwPlayer() : o.c.spr;
+      const w = Math.round(half*t.w*s), h = Math.round(w*t.h);
+      if (w < 2) continue;
+      const x = px(me ? hw.x : o.c.lane, s) - (w>>1);
+      f(x + 1, y - 2, w - 2, Math.max(1, Math.round(4*s)), 'rgba(0,0,0,.35)');
+      if (me && hw.ghost > 0 && Math.floor(clock*10) % 2) continue;
+      if (!me && o.c.kind !== 'car'){                     // techo y costado: dan el largo del vehículo
+        const s2 = scaleAt(Math.max(o.z, -30) + t.len), y2 = yAt(s2), w2 = Math.round(half*t.w*s2), h2 = Math.round(w2*t.h),
+              x2 = px(o.c.lane, s2) - (w2>>1);
+        const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+          for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); };
+        poly([[x,y-h],[x+w,y-h],[x2+w2,y2-h2],[x2,y2-h2]], shade(o.c.col, 1.15));
+        if (x + w/2 > vw/2) poly([[x,y-h],[x2,y2-h2],[x2,y2],[x,y]], shade(o.c.col, 0.7));
+        else poly([[x+w,y-h],[x2+w2,y2-h2],[x2+w2,y2],[x+w,y]], shade(o.c.col, 0.7));
+      }
+      ctx.drawImage(spr, x, y - h, w, h);
+    } else if (o.kind === 'hole'){
+      const x = px(o.lane, s), w = Math.max(3, Math.round(half*0.36*s)), h = Math.max(2, Math.round(w*0.34));
+      f(x - (w>>1), y - h, w, h, '#a9a49a'); f(x - (w>>1) + 1, y - h + 1, w - 2, Math.max(1, h - 2), '#15161c');
+      const cx = x + (w>>1) + 2, ch = Math.max(3, Math.round(16*s));                 // cono de aviso
+      for (let q=0; q<ch; q++){ const cw_ = Math.max(1, Math.round((q+1)*0.6)); f(cx - (cw_>>1), y - ch + q, cw_, 1, q === (ch>>1) ? '#f4f1e6' : '#ff7a1a'); }
+    } else if (o.kind === 'toll'){
+      const l = px(-1.12, s), r = px(1.12, s), top = y - Math.round(95*s), pw = Math.max(2, Math.round(9*s)), bh = Math.max(3, Math.round(20*s));
+      for (const x of [l - pw, r]) f(x, top, pw, y - top, '#c9c6ba');
+      f(l - pw, top - bh, r - l + pw*2, bh, '#d62828'); f(l - pw, top - 1, r - l + pw*2, 2, '#f4f1e6');
+      if (r - l > 60){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        txt('PEAJE', (l + r)>>1, top - (bh>>1), '#ffffff'); ctx.textAlign = 'left'; }
+      const open = hw.tollT >= 1.2, th_ = Math.max(1, Math.round(5*s)), by = y - Math.round(24*s), n = 12;
+      for (let i=0;i<n;i++){ const col = i%2 ? '#f4f1e6' : '#d62828';
+        if (open) f(l, by - Math.round((n-i)*4.5*s), th_, Math.max(1, Math.ceil(4.5*s)), col);      // barrera levantada
+        else f(l + Math.round((r-l)*i/n), by, Math.ceil((r-l)/n), th_, col); }
+    } else if (o.kind === 'lamp'){
+      const wz = o.z + hw.dist;
+      if (o.side > 0 && [hw.exitAt, hw.stopAt, hw.destAt].some(a => wz > a - HW_RAMP_LEN - 60 && wz < a + 140)) continue;
+      const x = px(o.side*1.28, s), h = Math.round(80*s), r = Math.max(1, Math.round(11*s));
+      f(x, y - h, Math.max(1, Math.round(2*s)), h, '#b9bcc6');
+      if (th.lamp){
+        ctx.globalAlpha = 0.28*th.lamp; disc2(x, y - h, r, '#fff3b0'); ctx.globalAlpha = 1;
+        disc2(x, y - h, Math.max(1, r>>1), '#fff6d0');
+        ctx.globalAlpha = 0.12*th.lamp; f(x - r*2, y - Math.max(1, r>>1), r*4, Math.max(1, r), '#fff3b0'); ctx.globalAlpha = 1;
+      } else f(x - (r>>1), y - h - 1, Math.max(2, r), Math.max(1, r>>2), '#6d707a');
+    } else if (o.kind === 'palm'){
+      const wz = o.z + hw.dist;
+      if (o.side < 0 && placeK('mar', wz) > 0.2) continue;               // de ese lado está el agua
+      const x = px(o.side*1.85, s), h = Math.round(70*s), r = Math.max(1, Math.round(13*s));
+      if (placeK('montana', wz) > 0.5){                              // pinos
+        f(x, y - Math.round(h*0.3), Math.max(1, Math.round(4*s)), Math.round(h*0.3), '#6b4a30');
+        const th_ = Math.round(h*0.95);
+        for (let q=0; q<th_; q++){ const half_ = Math.max(1, Math.round(r*1.3 * ((q % Math.max(2, th_/3)) + th_/6) / (th_/2)));
+          f(x - half_, y - h - Math.round(h*0.2) + q, half_*2, 1, '#1f6b4a'); }
+      } else {
+        f(x, y - h, Math.max(1, Math.round(4*s)), h, '#8a6a4a');
+        disc2(x - r, y - h, r, '#2f9a68'); disc2(x + r, y - h, r, '#2f9a68'); disc2(x, y - h - (r>>1), r, '#46bd80');
+      }
+    } else roadSign(px(o.lane, s), y, s, half, o.text, o.color);
+  }
+  if (hw.flash > 0){ ctx.fillStyle = 'rgba(255,255,255,' + hw.flash*0.5 + ')'; ctx.fillRect(0,0,vw,vh); }
+  ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  txt('AUTOPISTA', Math.round(vw/2), 6, '#f2c53d');
+  if (taxi.on){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace';
+    txt(taxi.long ? 'PASAJERO ' + LONG_NAME[taxi.long].toUpperCase() : taxi.state === 'return' ? 'VOLVÉ A LA CIUDAD' : '', Math.round(vw/2), 18, '#f4f1e6'); }
+  ctx.textAlign = 'left';
+}
+function disc2(cx,cy,r,c){ ctx.fillStyle = c; for (let dy=-r; dy<=r; dy++){ const dx = Math.floor(Math.sqrt(r*r-dy*dy)); ctx.fillRect(cx-dx,cy+dy,dx*2+1,1); } }
+// Cartel pintado sobre la salida de la ciudad
+function drawGate(ox, oy){
+  const x = GATE_X - ox, y = -M - oy + 12;
+  if (x > vw || x + RW < 0 || y > vh + 40 || y < -40) return;
+  const open = gateOpen;
+  ctx.fillStyle = '#f4f1e6'; ctx.fillRect(x-8, y, RW+16, 13);
+  ctx.fillStyle = open ? '#1f7a46' : '#8a2f2f'; ctx.fillRect(x-7, y+1, RW+14, 11);
+  ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  txt(open ? 'AUTOPISTA' : 'CERRADA', x + RW/2, y + 3, '#ffffff'); ctx.textAlign = 'left';
+}
+
 let last = performance.now();
 function frame(t){
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   clock += dt;
-  updateTraffic(dt); updatePeds(dt); updateWheel(dt);
-  if (started){ updatePlayer(dt); updateTaxi(dt); updateStops(dt); }
-  render(dt);
+  updateWheel(dt);
+  if (hw.on){
+    if (started) updateHighway(dt);
+    renderHighway();
+  } else {
+    updateTraffic(dt); updatePeds(dt);
+    if (started){ updatePlayer(dt); updateTaxi(dt); updateStops(dt);
+      if (gateOpen && car.y < -M + 14 && car.x >= GATE_X && car.x < GATE_X + RW) hwGo('highway'); }
+    render(dt);
+  }
+  updateHighwayFade(dt);
+  if (hw.fade > 0){ ctx.fillStyle = 'rgba(8,10,24,' + hw.fade + ')'; ctx.fillRect(0,0,vw,vh); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
