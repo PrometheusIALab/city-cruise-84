@@ -33,48 +33,70 @@ Commits `af7bba4` a `30a6a25`. El detalle está en el [README](../README.md).
 
 ## 3. Que se vea como Tucumán (Claude, sesión 1, 12 dic 2026)
 
-Incluido en el commit `836f65d`.
+Incluido en el commit `836f65d`. Revisado por la sesión 1.
 
-> Esta sección la escribió la sesión 2 a partir del código y de las notas de la sesión 1. Si falta algo, pedíselo a la sesión 1.
+### Qué se encontró en lo de Codex
+
+- **Se dejó igual:** el plano de OpenStreetMap (114 calles con sus manos), el tráfico, el modo taxi, los choques y el mapa guardado dentro del juego.
+- **Se rehízo:** el dibujo. Las manzanas eran rectángulos marrones lisos, el plano salía torcido (el damero de Tucumán está girado unos 12°) y el nombre de la calle flotaba en un cartel arriba de la pantalla.
 
 ### Plano repintado (`maps/vector-city.js`, `paint`)
 
-- **Damero enderezado:** `gridAngle` busca el ángulo dominante de las calles y gira todo el plano para que la cuadrícula quede recta, como en la clásica.
-- **Manzanas al estilo clásico:** vereda de 10 px (`SW`) y edificios decorativos.
-- **Nombres de calle** pintados sobre el asfalto con la fuente pixelada. El plano se pinta una sola vez, cuando la fuente ya cargó.
+- **Damero enderezado:** `gridAngle` busca el ángulo dominante de las calles y gira todo el plano para que la cuadrícula quede recta, como en la clásica. Las calles y su orden son los reales; solo el norte queda apenas inclinado.
+- **Manzanas al estilo clásico:** vereda de baldosas de 10 px (`SW`) con cordón, edificios con techos de colores y sombra, casas con jardín, playas de estacionamiento y plazoletas con árboles. Las plazas reales tienen senderos, árboles, fuente y su nombre.
+- **Pintura de la calle:** cebras en las esquinas, línea amarilla en las de doble mano y flechas en las de mano única.
+- **Nombres sobre el asfalto** con la fuente pixelada (`labelsFor`). Si no entra en la cuadra, se acorta: sin el año («24 DE SETIEMBRE»), sin «AV.», y por último solo el apellido («ROCA»). Las palabras largas usan abreviaturas (`ABBR`: Gral., Dr., Pte.…). Se sacó el cartel flotante.
+- **Un solo nombre por cuadra:** las avenidas de doble calzada (por ejemplo Avellaneda) son dos calles paralelas en OSM y cada una llevaba su nombre. Ahora, si ya hay el mismo nombre a menos de 90 px, no se repite (`placed`).
+- **Se pinta una sola vez**, cuando la fuente y las imágenes ya cargaron. Tarda la mitad que la versión de Codex (0,7 s contra 1,5 s en la PC).
+- **Semáforos** en las 206 esquinas donde cruza una avenida o calle principal. Las dos manos de una avenida cambian juntas, con el ciclo de 16 s de la clásica, y el tráfico frena antes de la cebra.
 
 ### Edificios emblemáticos (`LANDMARKS` en `index.html`)
 
-Las imágenes las hizo Gemini, vistas desde arriba (originales en `raw/`, recortadas en `maps/`).
+Las imágenes las hizo Gemini: vista cenital, PNG con fondo transparente y frente hacia abajo de la imagen. El juego las gira para que miren a su calle.
 
-Cada edificio se ubica de una de dos formas:
-- con `park` (la plaza de al lado) y `dir` (hacia qué lado);
-- con `at: [calle, calle]` (una esquina) y `rect` (un rectángulo fijo).
+**Cómo se procesaron:** se abren en el navegador, se recortan por la transparencia (no por color: ya venían transparentes y un primer intento que tomó el gris como fondo las dañaba), se achican a 256 px como máximo y se guardan en `maps/`. Los originales quedan en `raw/`.
 
-`face` indica hacia dónde mira la fachada. `city.landmarkSpot()` busca el lugar libre dentro de la manzana.
+**Cómo se ubica cada uno** (`city.landmarkSpot()`):
+- `park` + `dir`: la manzana vecina a una plaza, hacia ese lado (`[-1,0]` = oeste).
+- `at: [calle, calle]` + `dir`: la manzana de esa esquina, hacia ese lado (`[-1,-1]` = noroeste).
+- `at` + `rect: [dx, dy, w, h]`: un rectángulo fijo medido desde la esquina, cuando la manzana automática no sirve (Casa Histórica, Teatro).
+- `face`: hacia dónde mira la fachada. Si falta, mira al lado contrario de `dir`.
+- Nunca usa una manzana que tenga adentro una plaza.
+- Tamaño máximo 124 px, para que todos se vean parejos aunque la manzana sea enorme.
 
-Ubicaciones que confirmó el usuario:
+Alrededor del edificio se pinta una explanada de baldosas, y los edificios inventados, árboles sueltos y plazoletas no se dibujan encima (`busy`).
 
-| Edificio | Dónde |
-|---|---|
-| Casa de Gobierno | Manzana al oeste de Plaza Independencia, cruzando 25 de Mayo, con la fachada hacia la plaza |
-| Catedral | Al sur de la plaza |
-| San Francisco | Manzana noroeste de 25 de Mayo y San Martín |
-| Casa Histórica | Frente a la peatonal Congreso, mirando al este |
-| Teatro San Martín | Sarmiento 600, lado norte, entre Muñecas y 25 de Mayo. Queda fuera de la zona jugable: es solo decorado |
+Ubicaciones que confirmó el usuario (algunas costaron dos o tres intentos: conviene preguntarle antes de ubicar algo nuevo):
+
+| Edificio | Dónde | Cómo está escrito |
+|---|---|---|
+| Casa de Gobierno | Manzana al oeste de Plaza Independencia, cruzando 25 de Mayo, fachada hacia la plaza | `park:'Plaza Independencia', dir:[-1,0]` |
+| Catedral | Al sur de la plaza | `park`, `dir:[0,1]` |
+| San Francisco | Manzana noroeste de 25 de Mayo y San Martín, en diagonal a la plaza | `at`, `dir:[-1,-1]`, `face:[1,0]` |
+| Casa Histórica | Frente a la peatonal Congreso, mirando al este | `at:['Congreso de Tucumán','San Lorenzo']`, `rect`, `face:[1,0]` |
+| Teatro San Martín | Sarmiento 600, lado norte, entre Muñecas y 25 de Mayo, en diagonal a Plaza Urquiza. Queda fuera de la zona jugable: es solo decorado | `at:['Avenida Sarmiento','Muñecas']`, `rect`, `face:[0,1]` |
 
 ### Plazas, peatonal y vida en la calle
 
-- **Plaza Independencia** (`PLAZAS`): una imagen cubre toda la plaza y la Estatua de la Libertad de Lola Mora va en el centro.
-- **Peatonal Congreso** (`PEATONALES`, `city.peatonal()`): OSM no trae las calles peatonales, así que se agrega a mano. Va desde Congreso y San Lorenzo hasta 24 de Setiembre, con adoquines.
-- **Línea 4:** uno de cada cinco vehículos es un colectivo de la línea 4 (`maps/colectivo.png`), más largo y más lento.
-- **Hora del día:** arranca en la hora real del teléfono y un día dura 8 minutos de juego. Hay noche, amanecer, siesta y atardecer, con faroles en las esquinas (`dayHour`, `drawNight`).
-- **Destinos de taxi con nombre:** `city.place()` dice «Plaza Independencia» o «San Martín y Laprida».
-- **Semáforos** en las avenidas.
+- **Plaza Independencia** (`PLAZAS`): una imagen cubre toda la plaza, recortada con la forma real de la plaza, y la Estatua de la Libertad de Lola Mora va en el centro (`size: .34`). Se arma en un lienzo chico y después se pega.
+- **Peatonal Congreso** (`PEATONALES`, `city.peatonal()`): OSM no trae las peatonales (`import_osm.py` las descarta), así que se agregan a mano. `peatonal({at, dir, to})` sale de la esquina `at`, avanza hacia `dir` y se detiene al llegar a la calle `to`. Va desde Congreso y San Lorenzo hasta 24 de Setiembre (dos cuadras), con adoquines y árboles cada 56 px. Para sumar otra (por ejemplo Mendoza), es una línea más.
+- **Taxi con destinos reales:** el pasajero pide una esquina («24 de Setiembre y Ayacucho»), una plaza o un edificio emblemático. El destino queda escrito debajo del minimapa (`city.place()`, `cityDrop`).
+- **Línea 4:** uno de cada cinco vehículos es un colectivo (`maps/colectivo.png`), más largo y más lento. Los autos le dejan más espacio (`long`) y choca a lo largo.
+- **Hora del día** (solo Tucumán): arranca en la hora real del teléfono y un día dura 8 minutos (`DAY_LEN = 480`). La hora va debajo de la barra de nafta.
+  - De noche se oscurece con una capa (`nightC`) que tiene agujeros de luz en los faroles (esquinas con 3 calles o más) y en los faros de los autos.
+  - En la siesta (13:30 a 16:30) la mitad del tráfico desaparece, siempre fuera de la pantalla (`c.off`).
 
-### Portada
+### Portada viva
 
-`maps/portada.jpg`, hecha con Gemini. Después aparece un menú chico abajo mientras la cámara recorre los edificios. El usuario pidió poco texto: los controles se aprenden jugando.
+- **Portada:** `maps/portada.jpg`, hecha con Gemini (achicada a 756×1344). Título grande y «TOCÁ PARA EMPEZAR». Aparece solo al abrir el juego.
+- **Menú:** al tocar queda un menú chico abajo, con una sola línea de texto y los botones. El usuario pidió sacar las explicaciones del volante, la palanca y el teclado: los controles se aprenden jugando, con el aviso corto que aparece al arrancar.
+- **Recorrido:** detrás del menú la cámara pasea por Casa de Gobierno, San Francisco, Catedral y Casa Histórica (`tourAt`). Apunta adonde quedó dibujado cada edificio (`rect`), no al centro de su manzana, y se corre un poco hacia arriba para que el edificio no quede tapado por el menú.
+
+### Cómo se probaba
+
+- `node --test tests/vector.test.js` después de cada cambio del motor.
+- Navegador en tamaño de celular (375×812) con `?test`: `cityCruiseDebug.LANDMARKS` da dónde quedó cada edificio (`rect`), `setHour(22.5)` muestra la noche y `cityCruiseBoard(x, y)` lleva el auto a un punto.
+- Antes de recargar: desregistrar el service worker y borrar las cachés. Si no, se ve la versión vieja.
 
 ## 4. Guía, cortes, nafta y Ruta 9 (Claude, sesión 2, 12 dic 2026)
 
@@ -121,7 +143,13 @@ Es un tercer botón en el menú (`#goTour`), que aparece solo en Tucumán.
 
 | Problema | Causa | Arreglo |
 |---|---|---|
-| En el celular, calles verde fuerte y la plaza a medias (sesión 1) | Achicar y girar imágenes directamente sobre el plano grande lo dañaba en teléfonos | Cada imagen se achica y se gira en un lienzo chico aparte, y recién después se pega en el plano |
+| En el celular, calles verde fuerte y la plaza a medias (sesión 1) | Achicar y girar imágenes directamente sobre el plano grande lo dañaba en teléfonos | Cada imagen se achica y se gira en un lienzo chico aparte (`small()` en `paint`), y recién después se pega en el plano sin escalar. El usuario lo probó en el teléfono: el verde desapareció y la plaza cargó entera |
+| Nombres de calle repetidos uno al lado del otro (sesión 1) | Las avenidas de doble calzada son dos calles paralelas en OSM | Si el mismo nombre ya está a menos de 90 px, no se pinta (`placed`) |
+| Imágenes de Gemini dañadas al recortarlas (sesión 1) | El recorte tomaba el gris como fondo, pero ya venían transparentes | Recortar por la transparencia |
+| El Teatro caía dentro de Plaza Urquiza (sesión 1) | `landmarkSpot` aceptaba la manzana de la plaza | Se saltean las manzanas con una plaza adentro. Después se fijó con `rect` |
+| San Francisco salía enorme (sesión 1) | Su manzana es muy grande | Tamaño máximo de 124 px |
+| Árboles y plazoletas encima de los edificios (sesión 1) | Se dibujaban sin mirar dónde iban los edificios | Se omite cualquier plazoleta que se cruce con un edificio (`busy`) |
+| El recorrido de la portada mostraba manzanas vacías (sesión 1) | Apuntaba al centro del lugar libre de la manzana | Apunta al `rect` donde quedó dibujado el edificio |
 | En el celular, manzanas grises sin edificios y sin las imágenes de los edificios (commit `f08985c`) | El plano grande (`world`) vivía en la memoria de la placa de video, y el teléfono lo perdía después de pintarlo: quedaban las calles y lo último pintado | `world.getContext('2d', { willReadFrequently: true })` lo pasa a memoria común, igual con la pantalla y la capa de noche. Las playas de nafta y comida se dibujan en pantalla en cada cuadro (`drawLots`), no sobre el plano. Probado en el teléfono: se ve bien |
 | La app instalada daba `ERR_FAILED` y el link pegado andaba (commit `160c48d`) | Cloudflare Pages redirige `/index.html` a `/`. El service worker guardaba la redirección y el navegador no abre una página redirigida desde la caché | `sw.js` abre la página desde la copia de `./` (`SCOPE.href`) |
 | «GUÍA» y «PROCESIÓN» se veían mal | La fuente Press Start 2P no tiene mayúsculas con tilde | En el canvas y en los botones se escribe sin tilde: «GUIA», «PROCESION» |
