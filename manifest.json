@@ -1,7 +1,7 @@
 {
-  "name": "City Cruise '84",
-  "short_name": "City Cruise",
-  "description": "Manejá sin apuro por la ciudad. Paseo libre y modo taxi.",
+  "name": "City Cruise ’84 · Tucumán Edition",
+  "short_name": "City Cruise Tucumán",
+  "description": "Manejá por las calles reales del centro de San Miguel de Tucumán.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -10,8 +10,23 @@
   "theme_color": "#c81e1e",
   "lang": "es-AR",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

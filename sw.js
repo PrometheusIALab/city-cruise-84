@@ -1,20 +1,25 @@
-const CACHE = 'city-cruise-v10';
-const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+/* Caché aislada por ámbito. No tocar otras aplicaciones de este origen. */
+const SCOPE = new URL(self.registration.scope);
+const PREFIX = 'city-cruise-tucuman::' + SCOPE.pathname + '::';
+const CACHE = PREFIX + 'v1';
+const PATHS = ['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
+  './maps/vector-city.js','./maps/tucuman-data.js','./maps/font.css','./maps/font.ttf','./maps/OFL-PressStart2P.txt',
+  './maps/tucuman.json','./maps/ODbL.txt','./maps/ODbL-1.0.txt'].map(p=>new URL(p,SCOPE).href);
+const ASSETS = new Set(PATHS);
 self.addEventListener('install', e => {
-  // cache:'reload' = bajar siempre del servidor, nunca de la caché HTTP del navegador
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))));
-  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PATHS.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))
+    .then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    // cache:'no-cache' = preguntarle siempre al servidor si hay versión nueva (si no la hay, responde 304 y es liviano)
-    fetch(e.request, { cache: 'no-cache' })
-      .then(r => { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); return r; })
-      .catch(() => caches.match(e.request))
-  );
+  const u = new URL(e.request.url), nav = e.request.mode === 'navigate';
+  if(e.request.method!=='GET'||u.origin!==SCOPE.origin||
+      (!ASSETS.has(u.href) && !(nav&&(u.pathname===SCOPE.pathname||u.pathname===SCOPE.pathname+'index.html'))))return;
+  e.respondWith((async()=>{
+    const c=await caches.open(CACHE), key=nav?new URL('./index.html',SCOPE).href:u.href;
+    // A release activates as a set: HTML, renderer and database always match.
+    return await c.match(key) || fetch(e.request);
+  })());
 });

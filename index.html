@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>City Cruise '84</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="maps/font.css">
 <style>
 :root{
   --bg:#1d2230; --fg:#f4f1e6; --panel:rgba(16,19,30,.86); --btn:rgba(16,19,30,.5);
@@ -110,6 +108,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       </svg>
     </div>
   </div>
+  <a id="map-attribution" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
   <div id="start">
     <div class="card">
       <h1>CITY CRUISE<span class="yr">'84</span></h1>
@@ -123,13 +122,41 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <p class="how">En modo taxi buscás pasajeros y los llevás a destino; algunos piden ir por la autopista. Sin reloj: la propina es mayor si no chocás.</p>
       <p class="how">En paseo libre, la salida del norte te lleva a la autopista.</p>
       <p class="stats" id="stats"></p>
+      <p class="stats" id="city-select"></p>
       <p class="stats">Desarrollado por PrometheusIALab · © 2026</p>
+      <p class="stats" id="map-credits" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></p>
     </div>
   </div>
 </div>
+<script src="maps/vector-city.js"></script>
+<script src="maps/tucuman-data.js"></script>
 <script>
 (() => {
 'use strict';
+
+// La ciudad clásica conserva sus reglas y partidas. La edición de Tucumán usa otro módulo.
+const classic = new URLSearchParams(location.search).get('mapa') === 'clasico';
+let city = null;
+if (!classic) {
+  try { city = VectorCity.create(window.TUCUMAN_MAP); } catch (e) { console.error('Mapa Tucumán no disponible',e); }
+}
+const citySelect = document.getElementById('city-select');
+const mapLink = document.createElement('a');
+mapLink.href = city ? '?mapa=clasico' : '?mapa=tucuman';
+mapLink.textContent = city ? 'Cambiar a ciudad clásica' : 'Cambiar a Tucumán Edition';
+if(!city&&!classic){citySelect.textContent='No se pudo cargar el plano de Tucumán. Mostrando ciudad clásica.'; mapLink.textContent=' Reintentar';}
+citySelect.append(mapLink);
+if(city) {
+  document.title = "City Cruise ’84 · Tucumán Edition";
+  const panel = citySelect.parentElement;
+  const heading = panel.querySelector('h1,h2'); if(heading) heading.textContent = "City Cruise ’84 · Tucumán Edition";
+  for(const el of panel.querySelectorAll('p.how')){
+    if(el.textContent.includes('salida del norte'))el.textContent='Calles reales del centro tucumano. La autopista se conserva en la ciudad clásica.';
+    if(el.textContent.includes('algunos piden ir'))el.textContent='En modo taxi, buscá pasajeros y llevalos a destino dentro del centro. Sin reloj: la propina es mayor si no chocás.';
+  }
+  document.getElementById('map-credits').hidden=false;
+}
+const cityKey=key=>city?key+'.tucuman.v1':key;
 
 // ---------- Mundo: constantes ----------
 const T = 16, B = 10, R = 3, NB = 8;
@@ -171,6 +198,7 @@ const M = 48, MWALL = 4;
 const GATE_X = 3*STEP;
 let gateOpen = true;
 function surfAt(x,y){
+  if(city)return city.surface(x,y);
   if (gateOpen && y < 0 && x >= GATE_X && x < GATE_X + RW) return 0;
   if (x<0||y<0||x>=W||y>=W){ return (x < -M+MWALL || y < -M+MWALL || x >= W+M-MWALL || y >= W+M-MWALL) ? 3 : 1; }
   return surf[Math.floor(y/CELL)*CW + Math.floor(x/CELL)]; }
@@ -198,7 +226,7 @@ function taxiSprite(){
 const TAXI = taxiSprite();
 
 // ---------- Construcción del mundo (se dibuja una sola vez) ----------
-const world = document.createElement('canvas'); world.width = world.height = W;
+const world = document.createElement('canvas'); world.width = city?.width || W; world.height = city?.height || W;
 const g = world.getContext('2d');
 const rect = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
 function disc(cx,cy,r,c){ g.fillStyle = c; for (let dy=-r; dy<=r; dy++){ const dx = Math.floor(Math.sqrt(r*r-dy*dy)); g.fillRect(cx-dx,cy+dy,dx*2+1,1); } }
@@ -431,21 +459,24 @@ function buildWorld(){
   }
 }
 const BLOCK_T = {};
-buildWorld();
+if(city)city.paint(g,P);else buildWorld();
+const mapThumb=document.createElement('canvas');
+mapThumb.width=144;mapThumb.height=144;
+mapThumb.getContext('2d').drawImage(world,0,0,144,144);
 // v0.12: marco de vereda (se dibuja aparte, alrededor del mundo)
-const rim = document.createElement('canvas'); rim.width = rim.height = W + 2*M;
-{ const r = rim.getContext('2d'), N = W + 2*M;
+const rim = document.createElement('canvas'); rim.width = rim.height = city ? 1 : W + 2*M;
+if(!city){ const r = rim.getContext('2d'), N = W + 2*M;
   r.fillStyle = P.side; r.fillRect(0,0,N,N);
   r.fillStyle = P.sideLine; for (let k=0;k<N;k+=8){ r.fillRect(k,0,1,N); r.fillRect(0,k,N,1); }
   r.fillStyle = P.curb; r.fillRect(M-1,M-1,W+2,1); r.fillRect(M-1,M+W,W+2,1); r.fillRect(M-1,M-1,1,W+2); r.fillRect(M+W,M-1,1,W+2);
   r.fillStyle = '#3d3a35'; r.fillRect(0,0,N,MWALL); r.fillRect(0,N-MWALL,N,MWALL); r.fillRect(0,0,MWALL,N); r.fillRect(N-MWALL,0,MWALL,N);
   r.fillStyle = '#5a564f'; r.fillRect(MWALL,MWALL,N-2*MWALL,1); r.fillRect(MWALL,N-MWALL-1,N-2*MWALL,1); r.fillRect(MWALL,MWALL,1,N-2*MWALL); r.fillRect(N-MWALL-1,MWALL,1,N-2*MWALL); }
 // v0.13: la calle sigue a través de la vereda perimetral hacia la autopista
-{ const r = rim.getContext('2d'), x = M + GATE_X;
+if(!city){ const r = rim.getContext('2d'), x = M + GATE_X;
   r.fillStyle = P.road; r.fillRect(x,0,RW,M);
   r.fillStyle = P.line; for (let y=2;y<M-4;y+=14) r.fillRect(x+23,y,2,8);
   r.fillStyle = P.white; r.fillRect(x,0,1,M); r.fillRect(x+RW-1,0,1,M); }
-addBridge(true, 3, 4); addBridge(true, 6, 1); addBridge(false, 5, 4); addBridge(false, 2, 1);
+if(!city){ addBridge(true, 3, 4); addBridge(true, 6, 1); addBridge(false, 5, 4); addBridge(false, 2, 1); }
 
 // ---------- Fase 2: semáforos ----------
 // Dirección: 0 norte, 1 este, 2 sur, 3 oeste. Se circula por la derecha.
@@ -500,14 +531,14 @@ function placeCar(c){
 }
 
 // ---------- Estado ----------
-const SAVE_KEY = 'paseoRojo.v1';
-const car = { x: 3*STEP + 36, y: 3*STEP + RW + 80, a: 0, v: 0, steer: 0 };
+const SAVE_KEY = cityKey('paseoRojo.v1');
+const car = { ...(city?.spawn || {x: 3*STEP + 36, y: 3*STEP + RW + 80, a: 0}), v: 0, steer: 0 };
 let odo = 0;
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (s){ odo = +s.odo || 0; if (surfAt(s.x,s.y) !== 3){ car.x = s.x; car.y = s.y; car.a = s.a || 0; } } } catch(e){}
+  if (s){ odo = +s.odo || 0; if (Number.isFinite(s.x)&&Number.isFinite(s.y)&&surfAt(s.x,s.y) !== 3){ car.x = s.x; car.y = s.y; car.a = s.a || 0; } } } catch(e){}
 function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify({odo, x:car.x, y:car.y, a:car.a})); } catch(e){} saveExtra(); }
 // v0.11: nafta y comidas. La nafta nunca detiene el auto: en reserva solo titila el aviso.
-const EXTRA_KEY = 'paseoRojo.extra';
+const EXTRA_KEY = cityKey('paseoRojo.extra');
 const FUEL_RANGE = 24000;                    // px recorridos con el tanque lleno (unos 6 minutos de manejo)
 const extra = { fuel: 1, meals: 0, fills: 0 };
 try { const x = JSON.parse(localStorage.getItem(EXTRA_KEY) || 'null');
@@ -516,7 +547,13 @@ function saveExtra(){ try { localStorage.setItem(EXTRA_KEY, JSON.stringify(extra
 
 const traffic = [];
 const TRAFFIC_N = 40;
-for (let n=0, tries=0; n<TRAFFIC_N && tries<2000; tries++){
+if(city){
+  for(let n=0;n<32 && traffic.length<25;n++){
+    const d=city.trafficAt(n);
+    if(Math.hypot(d.x-car.x,d.y-car.y)<100||traffic.some(t=>Math.hypot(t.x-d.x,t.y-d.y)<30))continue;
+    traffic.push({...d,spr:carSprite(CAR_COLORS[n%CAR_COLORS.length]),base:28+(n%5)*2});
+  }
+} else for (let n=0, tries=0; n<TRAFFIC_N && tries<2000; tries++){
   const i = Math.floor(Math.random()*(NB+1)), j = Math.floor(Math.random()*(NB+1)), d = Math.floor(Math.random()*4);
   if (!inGrid(i+DX[d], j+DY[d])) continue;
   const c = { spr: carSprite(CAR_COLORS[n % CAR_COLORS.length]), v: 0, wait: 0, ghost: 0, base: 40 + Math.random()*14 };
@@ -531,7 +568,7 @@ const SHIRTS = ['#e84a4a','#2f6fd0','#f2c53d','#e9e9e9','#4ea84a','#8f5bc4','#e0
 const HAIR = ['#2a1a10','#5a3a20','#d9c27a','#1a1a1a','#8a8a8a'];
 const peds = [];
 const RING = BS - 8, PERIM = RING * 4;
-for (let n=0;n<44;n++){
+for (let n=0;!city && n<44;n++){
   peds.push({ bi: Math.floor(Math.random()*NB), bj: Math.floor(Math.random()*NB), p: Math.random()*PERIM,
     dir: Math.random()<.5 ? 1 : -1, sp: 6 + Math.random()*5, shirt: pick(SHIRTS), hair: pick(HAIR), x:0, y:0, step:0 });
 }
@@ -563,7 +600,7 @@ function cloudSprite(bumps, colorBase, colorTop){
   }
   return c;
 }
-const CLOUD_ALPHA = 0.55;              // opacidad de la nube: se ve el auto debajo
+const CLOUD_ALPHA = city ? 0.28 : 0.55;              // opacidad de la nube: se ve el auto debajo
 const clouds = [];
 for (let k=0;k<7;k++){ const b = cloudShape();
   clouds.push({ x: Math.random()*W, y: Math.random()*W, spr: cloudSprite(b, '#aab4c3', '#ffffff'), sh: cloudSprite(b, '#000000', null),
@@ -782,7 +819,7 @@ document.addEventListener('visibilitychange', () => {
   if (!music.ctx || !music.on) return; if (document.hidden) stopMusic(); else startMusic(); });
 
 // ---------- Fase 3: modo taxi ----------
-const TAXI_KEY = 'paseoRojo.taxi';
+const TAXI_KEY = cityKey('paseoRojo.taxi');
 const taxi = { on: false, money: 0, trips: 0, state: 'off', pick: null, drop: null, crashes: 0, t: 0, dist: 0, long: null };
 // v0.17: algunos pasajeros piden un destino por la autopista
 const LONG_CHANCE = 0.35, LONG_FARE = 600, LONG_NAME = { mar: 'al mar', montana: 'a la montaña' };
@@ -796,6 +833,7 @@ try { const t = JSON.parse(localStorage.getItem(TAXI_KEY) || 'null'); if (t){ ta
 function saveTaxi(){ try { localStorage.setItem(TAXI_KEY, JSON.stringify({ money: taxi.money, trips: taxi.trips })); } catch(e){} }
 // Punto en la vereda donde está la persona (px,py) y punto del carril pegado al cordón donde para el taxi (rx,ry)
 function curbSpot(){
+  if(city)return {...city.curb(),shirt:pick(SHIRTS),hair:pick(HAIR)};
   const i = Math.floor(Math.random()*NB), j = Math.floor(Math.random()*NB), side = Math.floor(Math.random()*4);
   const bx = i*STEP + RW, by = j*STEP + RW, o = Math.round(24 + Math.random()*(BS - 48));
   const sp = side===0 ? { px:bx+o, py:by+4, rx:bx+o, ry:by-12 }
@@ -818,7 +856,7 @@ function updateTaxi(dt){
   else if (taxi.state === 'board'){
     if (Math.abs(car.v) > 25){ taxi.state = 'wait'; return; }
     if (taxi.t > 0.9){
-      taxi.long = taxi.force !== undefined ? (taxi.force || null) : Math.random() < LONG_CHANCE ? (Math.random() < 0.5 ? 'mar' : 'montana') : null;
+      taxi.long = city ? null : taxi.force !== undefined ? (taxi.force || null) : Math.random() < LONG_CHANCE ? (Math.random() < 0.5 ? 'mar' : 'montana') : null;
       taxi.crashes = 0; taxi.state = 'ride'; taxi.t = 0;
       if (taxi.long){
         const x = GATE_X + RW/2;
@@ -856,6 +894,7 @@ function startMode(isTaxi){
   if (isTaxi !== taxi.on || taxi.state === 'off'){ taxi.on = isTaxi; if (isTaxi) newFare(); else taxi.state = 'off'; }
   updateGate();
   started = true; startEl.style.display = 'none';
+  if(city)document.getElementById('map-attribution').hidden=false;
   musicBtn.style.display = 'block'; menuBtn.style.display = 'block';
   if (music.on) startMusic();
   if (coarse){ document.getElementById('left').style.display = 'flex'; document.getElementById('right').style.display = 'flex';
@@ -868,6 +907,7 @@ menuBtn.addEventListener('click', () => {
   hw.to = null; hw.fade = 0;
   started = false; car.v = 0; for (const k in pad) pad[k] = false; setGear('N'); wheelOff(); wheel.deg = 0;
   showStats(); startEl.style.display = 'flex';
+  document.getElementById('map-attribution').hidden=true;
   document.getElementById('left').style.display = 'none'; document.getElementById('right').style.display = 'none';
   menuBtn.style.display = 'none'; save();
 });
@@ -958,7 +998,7 @@ function updatePlayer(dt){
   // Evita que se vaya de costado en tramos largos porque quedó apenas torcido tras doblar.
   if (steer === 0 && Math.abs(v) > 5){
     const QUARTER = Math.PI / 2, ALIGN_MAX = 0.44, ALIGN_RATE = 4;
-    const target = Math.round(car.a / QUARTER) * QUARTER, diff = target - car.a;
+    const target = city ? city.suggestedAngle(car.x,car.y,car.a) : Math.round(car.a / QUARTER) * QUARTER, diff = target - car.a;
     if (Math.abs(diff) < ALIGN_MAX){
       const aa = Math.abs(diff) < 0.002 ? target : car.a + diff * Math.min(1, ALIGN_RATE * dt);
       if (!hits(car.x, car.y, aa)) car.a = aa;
@@ -983,6 +1023,14 @@ function updatePlayer(dt){
 
 // ---------- Tráfico y peatones ----------
 function updateTraffic(dt){
+  if(city){
+    for(const c of traffic){
+      const fx=Math.sin(c.a),fy=-Math.cos(c.a);
+      const ahead=(o)=>{const dx=o.x-c.x,dy=o.y-c.y,z=dx*fx+dy*fy;return z>1&&z<27&&Math.abs(dx*fy-dy*fx)<8;};
+      if(!ahead(car)&&!traffic.some(o=>o!==c&&ahead(o)))city.advance(c,dt);
+    }
+    return;
+  }
   for (const c of traffic){
     let target = c.mode === 'turn' ? (c.nd === c.d ? c.base : 28) : c.base;
     // Semáforo al final de la cuadra
@@ -1169,12 +1217,13 @@ function render(dt){
   const tx = car.x + Math.sin(car.a)*car.v*look, ty = car.y - Math.cos(car.a)*car.v*look;
   const f = Math.min(1, 3*dt);
   cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f;
-  cam.x = clamp(cam.x, vw/2 - M, W - vw/2 + M); cam.y = clamp(cam.y, vh/2 - M, W - vh/2 + M);
+  cam.x = clamp(cam.x, vw/2 - M, world.width - vw/2 + M); cam.y = clamp(cam.y, vh/2 - M, world.height - vh/2 + M);
   const ox = Math.round(cam.x - vw/2), oy = Math.round(cam.y - vh/2);
 
   ctx.imageSmoothingEnabled = false;
-  if (ox < 0 || oy < 0 || ox + vw > W || oy + vh > W) ctx.drawImage(rim, ox + M, oy + M, vw, vh, 0, 0, vw, vh);
-  { const sx = Math.max(0, ox), sy = Math.max(0, oy), ex = Math.min(W, ox + vw), ey = Math.min(W, oy + vh);
+  if(city){ctx.fillStyle='#282b37';ctx.fillRect(0,0,vw,vh);}
+  else if (ox < 0 || oy < 0 || ox + vw > W || oy + vh > W) ctx.drawImage(rim, ox + M, oy + M, vw, vh, 0, 0, vw, vh);
+  { const sx = Math.max(0, ox), sy = Math.max(0, oy), ex = Math.min(world.width, ox + vw), ey = Math.min(world.height, oy + vh);
     if (ex > sx && ey > sy) ctx.drawImage(world, sx, sy, ex - sx, ey - sy, sx - ox, sy - oy, ex - sx, ey - sy); }
 
   // Peatones
@@ -1191,10 +1240,7 @@ function render(dt){
 
   drawTaxi(ox, oy);
   drawCar(taxi.on ? TAXI : PLAYER, Math.round(car.x - ox), Math.round(car.y - oy), car.a);
-  drawLights(ox, oy);
-  drawGate(ox, oy);
-  drawZones(ox, oy);
-  drawOverhead(ox, oy);
+  if(!city){drawLights(ox, oy);drawGate(ox, oy);drawZones(ox, oy);drawOverhead(ox, oy);}
 
   // Nubes: primero la sombra sobre el suelo, después la nube blanca semitransparente
   for (const c of clouds){ const x = Math.round(c.x - ox), y = Math.round(c.y - oy);
@@ -1218,10 +1264,21 @@ function render(dt){
 
   // Minimapa
   const mx = vw - mm - 5, my = MAP_TOP;
+  const ratio = world.width/world.height;
+  const mapW = mm*Math.min(1,ratio), mapH = mm*Math.min(1,1/ratio);
+  const mapX = mx+(mm-mapW)/2, mapY = my+(mm-mapH)/2;
+  if(city&&started){
+    const street=city.street(car.x,car.y)||'Tucumán';
+    const label=street.length>35?street.slice(0,33)+'…':street;
+    ctx.font='bold 8px ui-monospace,monospace';ctx.textBaseline='top';ctx.textAlign='left';
+    const max=Math.min(vw-10,ctx.measureText(label).width+12),lx=Math.round((vw-max)/2);
+    ctx.fillStyle='rgba(16,18,27,.88)';ctx.fillRect(lx,43,max,13);
+    ctx.fillStyle='#f4f1e6';ctx.fillText(label,lx+5,46,max-10);
+  }
   ctx.fillStyle = '#0d0f17'; ctx.fillRect(mx-2, my-2, mm+4, mm+4);
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(world, mx, my, mm, mm); ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(mapThumb, mapX, mapY, mapW, mapH); ctx.imageSmoothingEnabled = false;
   blink += dt;
-  for (const pt of POIS){ const px = Math.round(mx + pt.x/W*mm), py = Math.round(my + pt.y/W*mm);
+  for (const pt of city ? [] : POIS){ const px = Math.round(mapX + pt.x/world.width*mapW), py = Math.round(mapY + pt.y/world.height*mapH);
     ctx.fillStyle = '#000'; ctx.fillRect(px-2, py-2, 5, 5); ctx.fillStyle = pt.kind === 'fuel' ? '#f2c53d' : '#4ee06a'; ctx.fillRect(px-1, py-1, 3, 3); }
   // Indicador de nafta debajo del minimapa
   { const gy = my + mm + 5, low = extra.fuel < 0.15;
@@ -1230,11 +1287,11 @@ function render(dt){
     ctx.fillStyle = low ? '#e84a4a' : extra.fuel < 0.35 ? '#f2c53d' : '#4ee06a'; ctx.fillRect(mx, gy+1, Math.round(mm * extra.fuel), 5);
     if (low && (blink % 1) < 0.6){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top';
       txt('RESERVA', mx, gy + 9, '#e84a4a'); } }
-  const dx = Math.round(mx + car.x/W*mm), dy = Math.round(my + car.y/W*mm);
+  const dx = Math.round(mapX + car.x/world.width*mapW), dy = Math.round(mapY + car.y/world.height*mapH);
   ctx.fillStyle = (blink % 0.8) < 0.5 ? '#ffffff' : '#000000'; ctx.fillRect(dx-2, dy-2, 5, 5);
   ctx.fillStyle = taxi.on ? '#f2c53d' : '#d62828'; ctx.fillRect(dx-1, dy-1, 3, 3);
   const tg = !taxi.on ? null : (taxi.state === 'wait' || taxi.state === 'board') ? taxi.pick : (taxi.state === 'ride' || taxi.state === 'alight') ? taxi.drop : null;
-  if (tg && (blink % 0.6) < 0.4){ const tx2 = Math.round(mx + tg.rx/W*mm), ty2 = Math.round(my + tg.ry/W*mm);
+  if (tg && (blink % 0.6) < 0.4){ const tx2 = Math.round(mapX + tg.rx/world.width*mapW), ty2 = Math.round(mapY + tg.ry/world.height*mapH);
     ctx.fillStyle = '#1d1d1d'; ctx.fillRect(tx2-2, ty2-2, 5, 5); ctx.fillStyle = '#f2c53d'; ctx.fillRect(tx2-1, ty2-1, 3, 3); }
 }
 
@@ -1704,6 +1761,10 @@ function drawGate(ox, oy){
   txt(open ? 'AUTOPISTA' : 'CERRADA', x + RW/2, y + 3, '#ffffff'); ctx.textAlign = 'left';
 }
 
+if(location.hostname === 'localhost' && new URLSearchParams(location.search).has('test')){
+  window.cityCruiseTest=()=>({city:!!city,x:car.x,y:car.y,a:car.a,travel:odo,started,taxi:taxi.on,
+    state:taxi.state,pick:taxi.pick,drop:taxi.drop,v:car.v,gear,street:city?.street(car.x,car.y),surface:surfAt(car.x,car.y)});
+}
 let last = performance.now();
 function frame(t){
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
@@ -1714,8 +1775,8 @@ function frame(t){
     renderHighway();
   } else {
     updateTraffic(dt); updatePeds(dt);
-    if (started){ updatePlayer(dt); updateTaxi(dt); updateStops(dt);
-      if (gateOpen && car.y < -M + 14 && car.x >= GATE_X && car.x < GATE_X + RW) hwGo('highway'); }
+    if (started){ updatePlayer(dt); updateTaxi(dt); if(!city)updateStops(dt);
+      if (!city && gateOpen && car.y < -M + 14 && car.x >= GATE_X && car.x < GATE_X + RW) hwGo('highway'); }
     render(dt);
   }
   updateHighwayFade(dt);
@@ -1729,7 +1790,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 </script>
 <script>
 // Service worker: al volver a la app busca versión nueva; si se instala una, recarga una vez para mostrarla.
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const habiaVersion = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
