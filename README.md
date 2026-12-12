@@ -1,6 +1,6 @@
 # City Cruise ’84 · Tucumán Edition
 
-**Proyecto: PrometheusIALab.** Piloto separado de la v0.19 estable. Manejo cenital arcade, sin reloj, daño ni fin de partida. El escenario del piloto corresponde al centro de San Miguel de Tucumán.
+**Proyecto: PrometheusIALab.** Juego aparte de la versión clásica (repo `city-cruise-84`). Se juega en https://city-cruise-84-tucuman.pages.dev. Qué se hizo y cómo, desde el inicio: [docs/BITACORA.md](docs/BITACORA.md). Manejo cenital arcade, sin reloj, daño ni fin de partida. El escenario del piloto corresponde al centro de San Miguel de Tucumán.
 
 ## Jugar y probar
 
@@ -15,7 +15,7 @@
 - Fuente: [OpenStreetMap](https://www.openstreetmap.org/copyright). El recorte prioriza Sarmiento, Roca, Mitre/Alem y Avellaneda/Sáenz Peña. Los metadatos exactos de la extracción, la fecha y el hash original están en [tucuman.json](maps/tucuman.json).
 - `maps/tucuman.json` es la base de datos vectorial compacta en metros locales; `maps/tucuman-data.js` contiene los mismos datos para abrir por doble clic y para el servicio sin conexión. Se conservan nodos topológicos, nombres, geometrías, clases y sentidos de circulación; `maps/vector-city.js` no depende de Tucumán y puede usar otro juego de datos con el mismo esquema.
 - Canvas 2D prerenderizado, índice espacial para calzada/colisión y minimapa reducido. La cartografía, fuente y música no generan solicitudes salientes durante el juego. La superficie jugable es la unión de vías y sus veredas; las manzanas no se atraviesan. Los anchos de circulación se adaptaron a los vehículos arcade.
-- Plazas y espacios verdes provienen de la geometría disponible en el extracto. Los edificios genéricos son decorativos y no equivalen a las huellas catastrales. Monumentos y edificios emblemáticos quedan para la segunda etapa. No es un navegador vial: no modela normativa de giros, subniveles, semáforos ni peatones locales; una avenida puede tener calzadas separadas cuando así figura en OSM. No se añadieron estaciones ni conexión a la autopista ficticia en Tucumán.
+- Plazas y espacios verdes provienen de la geometría disponible en el extracto. Los edificios genéricos son decorativos y no equivalen a las huellas catastrales. Los edificios emblemáticos, la guía turística, los cortes de calle, la nafta, la comida y la salida a la Ruta 9 están descritos en la [bitácora](docs/BITACORA.md). No es un navegador vial: no modela normativa de giros, subniveles, semáforos ni peatones locales; una avenida puede tener calzadas separadas cuando así figura en OSM.
 
 ## Reproducir el recorte
 
@@ -47,7 +47,7 @@ Resultados del piloto (12 dic 2026):
 ## Publicación del piloto en Cloudflare Pages
 
 1. Creá un **proyecto separado** de Pages para el piloto, no un subdirectorio ni un reemplazo de la versión estable. Así los datos locales y el servicio offline no comparten origen con el juego publicado.
-2. **Direct Upload:** ejecutá `python tools/package_pages.py City-Cruise-84-Tucuman-Pages.zip` y cargá el ZIP. **Integración Git:** seleccioná rama de producción del piloto `tucuman-edition`, sin framework ni comando de compilación, y salida `.` (raíz). No cambiar la rama de producción del sitio clásico.
+2. **Direct Upload:** ejecutá `python tools/package_pages.py City-Cruise-84-Tucuman-Pages.zip` y cargá el ZIP. **Integración Git (la que se usa):** proyecto `city-cruise-84-tucuman`, creado con «Continúa en Pages» (no el flujo de Workers), rama de producción `main` de este repo, sin framework ni comando de compilación, salida en la raíz. Cada push a `main` se publica solo. No cambiar el proyecto del sitio clásico.
 3. En el nuevo HTTPS, repetí paseo/controles/taxi y reapertura offline. Un ZIP no equivale a una publicación.
 4. Si cambia un recurso precacheado, incrementar la versión en `sw.js` para que se actualicen juntos.
 
