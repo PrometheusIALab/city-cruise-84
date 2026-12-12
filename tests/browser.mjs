@@ -26,8 +26,8 @@ const server=createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});
  fs.createReadStream(file).pipe(res);
 });
-await new Promise(resolve=>server.listen(0,resolve));
-const base='http://localhost:'+server.address().port+'/';
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base='http://127.0.0.1:'+server.address().port+'/';
 const flags=['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run',
  '--disable-background-networking','--disable-component-update','--disable-sync','--disable-gpu','about:blank'];
 const proc=spawn(chrome,flags,{stdio:'ignore',windowsHide:true});
