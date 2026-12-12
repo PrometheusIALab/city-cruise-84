@@ -168,4 +168,9 @@ Es un tercer botón en el menú (`#goTour`), que aparece solo en Tucumán.
 - **Archivos guardados en el teléfono:** si cambia un archivo que el teléfono guarda, hay que subir la versión de `CACHE` en `sw.js` (va por `v9`). Si no, los teléfonos siguen con la copia vieja.
 - **Imágenes nuevas:** las hace Gemini con un pedido exacto: vista cenital, pixel art, PNG con fondo transparente y la paleta del juego. Se guardan en `maps/` y se agregan a `PATHS` en `sw.js` y a `FILES` en `tools/package_pages.py`.
 - **Ayudas de prueba:** en localhost, con `?test`, están `cityCruiseDebug` (auto, tráfico, `LOTS`, `ZONES`, `ev`, `evStart`, `setHour`), `cityCruiseTest()` y `cityCruiseBoard`.
+- **Antes de dibujar algo nuevo en el plano** (manzanas, edificios, imágenes), por lo que pasó en los celulares:
+  - el plano `world` se crea con `getContext('2d', { willReadFrequently: true })`. No sacarlo, o el teléfono vuelve a perder lo pintado y quedan manzanas grises;
+  - nunca achicar ni girar una imagen directamente sobre `world`: prepararla en un lienzo chico con `small()` y pegarla sin escalar;
+  - lo que cambia o aparece durante el juego (como las playas de nafta y comida) se dibuja en pantalla en cada cuadro, no sobre el plano;
+  - probar en el teléfono: en la PC estos errores no aparecen.
 - **Pendiente:** llenar las manzanas grises grandes y darle al centro un aspecto más de ciudad densa.
