@@ -38,6 +38,12 @@ Si se trabaja con una descarga posterior, actualizar `--as-of`. En Windows reemp
 - `node --test tests/vector.test.js`: prueba trama de calles, colisiones, cruces, circulación dirigida y destinos de taxi. La suite incluye el recorte real además de un escenario sintético.
 - `node tests/browser.mjs`: smoke de teclado, perfil táctil, reapertura offline, inicio del taxi y regreso a la edición clásica. Usa Node 22+ y Chrome/Edge con un perfil temporal local; no necesita credenciales.
 
+Resultados del piloto (12 dic 2026):
+- Fuente reproducida y cotejada con el XML de OSM: 114 nombres de calle, 561 tramos, 1.049 nodos, 474 cruces, 346 manzanas derivadas y 20 polígonos de plazas/espacios verdes.
+- Chrome en Windows: paseo con teclado, entrada al modo taxi y reapertura sin conexión después de una primera carga. La partida se conservó. La ciudad clásica también arrancó y se pudo conducir.
+- Vista táctil emulada en Chrome (390 × 844): el auto avanzó en primera con la palanca táctil. La muestra fue de aproximadamente 61 FPS en esa PC con emulación, no un indicador de rendimiento en teléfono. El juego no hizo solicitudes externas ni registró excepciones durante la prueba.
+- Pendiente: recorrido largo y taxi completo en un teléfono físico, y validación desde la URL de Pages cuando se publique.
+
 ## Publicación del piloto en Cloudflare Pages
 
 1. Creá un **proyecto separado** de Pages para el piloto, no un subdirectorio ni un reemplazo de la versión estable. Así los datos locales y el servicio offline no comparten origen con el juego publicado.
