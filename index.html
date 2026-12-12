@@ -41,16 +41,31 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .glab.small{font-size:8px;fill:#3a3d47}
 .ktxt{font-family:"Press Start 2P",monospace;font-size:12px;fill:#f4f1e6;text-anchor:middle}
 @media (max-width:370px){ #wheel{width:168px;height:168px} #shifter{width:104px;height:122px} }
-#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,20,.55)}
-.card{max-height:94%;overflow-y:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border:3px solid var(--red);border-radius:6px;padding:22px 20px;width:min(88%,440px);text-align:center}
+#start{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(5vh,20px,env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(rgba(10,12,20,0) 45%,rgba(10,12,20,.6))}
+.card{max-height:94%;overflow-y:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border:3px solid var(--red);border-radius:6px;padding:16px 16px 12px;width:min(92%,400px);text-align:center}
+.card .sub{font-size:14px;opacity:.9;margin:0 0 12px}
+.card .foot{font-size:11px;opacity:.7;margin:12px 0 0;line-height:1.7}
+.card .foot a{color:var(--accent)}
+#cover{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;
+  padding:max(7vh,36px) 16px max(7vh,36px);cursor:pointer;background:#2a1838 url(maps/portada.jpg) center bottom/cover no-repeat;transition:opacity .5s}
+#cover[hidden]{display:none}
+#cover.gone{opacity:0;pointer-events:none}
+#cover h1{margin:0;text-align:center;font-family:"Press Start 2P",monospace;font-size:clamp(24px,8.5vw,44px);line-height:1.35;color:#f4f1e6;
+  text-shadow:4px 4px 0 var(--red),0 0 22px rgba(20,8,40,.7)}
+#cover .yr{display:block;color:var(--accent);font-size:.8em;text-shadow:3px 3px 0 #000}
+#cover .ed{display:block;font-size:.38em;letter-spacing:4px;margin-top:10px;text-shadow:2px 2px 0 #000}
+#cover .tap{margin:0;font-family:"Press Start 2P",monospace;font-size:12px;color:#fff;background:rgba(10,12,20,.6);padding:11px 14px;border-radius:6px;animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){#cover .tap{animation:none}}
 .card h1{font-size:20px;margin:0 0 16px;color:var(--fg);letter-spacing:1px;text-shadow:3px 3px 0 var(--red);line-height:1.5}
 .card h1 .yr{display:block;color:var(--accent);font-size:16px;margin-top:4px;text-shadow:2px 2px 0 #000}
 .card p{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;margin:0 0 12px}
 .card .how{font-size:13px;opacity:.85}
 .modes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
-.mode{font:inherit;font-size:11px;line-height:1.5;border:0;border-radius:6px;padding:13px 14px;cursor:pointer;min-width:132px}
+.mode{font:inherit;font-size:10px;line-height:1.5;border:0;border-radius:6px;padding:13px 6px;cursor:pointer;flex:1 1 0;min-width:0;max-width:150px}
 #goFree{color:#fff;background:var(--red)}
 #goTaxi{color:#1d1d1d;background:var(--accent)}
+#goTour{color:#1d1d1d;background:#4ee06a}
 .stats{font-size:12px;opacity:.8;margin:10px 0 0}
 .mode:focus-visible,#music:focus-visible,#menu:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 #menu{position:absolute;display:none;font:inherit;font-size:9px;line-height:1.4;
@@ -110,22 +125,23 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
     </div>
   </div>
   <a id="map-attribution" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+  <!-- Portada (solo Tucumán, al abrir): la ilustración con el título en el cielo; un toque pasa al menú. -->
+  <div id="cover" hidden role="button" tabindex="0" aria-label="Empezar">
+    <h1>CITY CRUISE<span class="yr">'84</span><span class="ed">TUCUMÁN</span></h1>
+    <p class="tap">TOCÁ PARA EMPEZAR</p>
+  </div>
+  <!-- Menú: abajo y chico, para que se vea la ciudad andando detrás. -->
   <div id="start">
     <div class="card">
       <h1>CITY CRUISE<span class="yr">'84</span></h1>
-      <p>Manejá sin apuro por la ciudad. No hay reloj, no hay daño y no se pierde.</p>
-      <p class="how" id="howTouch">Girá el volante para doblar. Palanca: 1, 2 o 3 para avanzar (más rápido), R para marcha atrás. N frena en el acto, como freno de mano.</p>
-      <p class="how" id="howKeys">Flechas o WASD para manejar. Espacio frena. Teclas 1, 2, 3, R y N cambian la marcha.</p>
+      <p class="sub">Manejá sin apuro. Sin reloj y sin daño.</p>
       <div class="modes">
         <button class="mode" id="goFree">PASEO<br>LIBRE</button>
         <button class="mode" id="goTaxi">MODO<br>TAXI</button>
+        <button class="mode" id="goTour" hidden>GUIA<br>TURISTICA</button>
       </div>
-      <p class="how">En modo taxi buscás pasajeros y los llevás a destino; algunos piden ir por la autopista. Sin reloj: la propina es mayor si no chocás.</p>
-      <p class="how">En paseo libre, la salida del norte te lleva a la autopista.</p>
       <p class="stats" id="stats"></p>
-      <p class="stats" id="city-select"></p>
-      <p class="stats">Desarrollado por PrometheusIALab · © 2026</p>
-      <p class="stats" id="map-credits" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></p>
+      <p class="foot"><span id="city-select"></span><br>PrometheusIALab © 2026<span id="map-credits" hidden> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap · ODbL</a></span></p>
     </div>
   </div>
 </div>
@@ -150,14 +166,15 @@ citySelect.append(mapLink);
 if(city) {
   document.title = "City Cruise ’84 · Tucumán Edition";
   const panel = citySelect.parentElement;
-  const heading = panel.querySelector('h1,h2'); if(heading) heading.textContent = "City Cruise ’84 · Tucumán Edition";
-  for(const el of panel.querySelectorAll('p.how')){
-    if(el.textContent.includes('salida del norte'))el.textContent='Calles reales del centro tucumano. La autopista se conserva en la ciudad clásica.';
-    if(el.textContent.includes('algunos piden ir'))el.textContent='En modo taxi, buscá pasajeros y llevalos a destino dentro del centro. Sin reloj: la propina es mayor si no chocás.';
-  }
+  const heading = panel.closest('.card').querySelector('h1'); if(heading) heading.innerHTML = "CITY CRUISE<span class=\"yr\">'84 · TUCUMÁN</span>";
   document.getElementById('map-credits').hidden=false;
+  // Portada con la ilustración: solo al abrir; un toque (o una tecla) la deja ver el menú.
+  const cover = document.getElementById('cover'); cover.hidden = false;
+  const enter = () => { if (cover.classList.contains('gone')) return; cover.classList.add('gone'); setTimeout(() => { cover.hidden = true; }, 520); };
+  cover.addEventListener('click', enter);
+  addEventListener('keydown', enter, { once: true });
 }
-const cityKey=key=>city?key+'.tucuman.v1':key;
+const cityKey=key=>city?key+'.tucuman.v2':key;   // v2: el plano se enderezó, las posiciones guardadas en v1 ya no coinciden
 
 // ---------- Mundo: constantes ----------
 const T = 16, B = 10, R = 3, NB = 8;
@@ -198,8 +215,16 @@ const M = 48, MWALL = 4;
 // v0.13: salida a la autopista en el extremo norte de la calle donde arranca el auto. Cerrada en modo taxi.
 const GATE_X = 3*STEP;
 let gateOpen = true;
+// Tucumán: cuadra cortada por un evento ({e, t0, t1} sobre el tramo e), con vereda incluida.
+let closed = null;
+// Tucumán: playas de la estación de servicio y de la comida rápida, en una esquina; solid(x,y) marca islas y locales.
+let LOTS = [];
+function closedAt(x,y){ const c = closed; if (!c) return false; const e = c.e, t = (x-e.x)*e.dx + (y-e.y)*e.dy;
+  return t >= c.t0 && t <= c.t1 && Math.abs((x-e.x)*e.dy - (y-e.y)*e.dx) <= e.half + 11; }
 function surfAt(x,y){
-  if(city)return city.surface(x,y);
+  if(city){ if(closedAt(x,y))return 3;
+    for(const L of LOTS)if(x>=L.x&&x<L.x+L.L&&y>=L.y&&y<L.y+L.L)return L.solid(x,y)?3:0;
+    return city.surface(x,y); }
   if (gateOpen && y < 0 && x >= GATE_X && x < GATE_X + RW) return 0;
   if (x<0||y<0||x>=W||y>=W){ return (x < -M+MWALL || y < -M+MWALL || x >= W+M-MWALL || y >= W+M-MWALL) ? 3 : 1; }
   return surf[Math.floor(y/CELL)*CW + Math.floor(x/CELL)]; }
@@ -460,10 +485,73 @@ function buildWorld(){
   }
 }
 const BLOCK_T = {};
-if(city)city.paint(g,P);else buildWorld();
+if(!city)buildWorld();
 const mapThumb=document.createElement('canvas');
 mapThumb.width=144;mapThumb.height=144;
 mapThumb.getContext('2d').drawImage(world,0,0,144,144);
+// Los nombres pintados en el asfalto usan la fuente pixelada: el plano se pinta una vez, cuando la fuente está lista.
+// Edificios emblemáticos (imágenes vistas desde arriba): van en la manzana vecina a una plaza o a una esquina, hacia dir.
+// face: hacia dónde mira la fachada (por defecto, hacia la plaza).
+const LANDMARKS = city ? [
+  { name: 'la Casa de Gobierno', src: 'maps/casa-gobierno.png', park: 'Plaza Independencia', dir: [-1,0] },
+  { name: 'la Catedral', src: 'maps/catedral.png', park: 'Plaza Independencia', dir: [0,1] },
+  { name: 'la Iglesia San Francisco', src: 'maps/san-francisco.png', at: ['25 de Mayo de 1810','San Martín'], dir: [-1,-1], face: [1,0] },
+  // La Casa Histórica mira a la peatonal Congreso: rect relativo a la esquina Congreso y San Lorenzo, al oeste de la peatonal.
+  { name: 'la Casa Histórica', src: 'maps/casa-historica.png', at: ['Congreso de Tucumán','San Lorenzo'], rect: [-141,-137,119,106], face: [1,0] },
+  // El Teatro queda del otro lado de Sarmiento (fuera de la zona jugable): rect relativo a la esquina con Muñecas.
+  { name: 'el Teatro San Martín', src: 'maps/teatro-san-martin.png', at: ['Avenida Sarmiento','Muñecas'], rect: [22,-118,136,82], face: [0,1] },
+].map(l => ({ ...l, spot: city.landmarkSpot(l) })).filter(l => l.spot) : [];
+// Plazas dibujadas: la imagen cubre la plaza; center (opcional) va encima, en el medio.
+const PLAZAS = city ? [
+  { plaza: 'Plaza Independencia', src: 'maps/plaza-independencia.png', center: { src: 'maps/estatua.png', size: .34 } },
+] : [];
+// Peatonales (OSM no las trae como calles): desde una esquina, derecho hasta la calle "to".
+const PEATONALES = city ? [
+  { at: ['Congreso de Tucumán','San Lorenzo'], dir: [0,-1], to: '24 de Setiembre de 1812' },
+].map(o => ({ walk: city.peatonal(o) })).filter(p => p.walk) : [];
+const BUS = new Image(); BUS.src = 'maps/colectivo.png';
+// Estación de servicio y comida rápida en esquinas reales: la manzana del lado (sx,sy) de la esquina de dos calles.
+// La playa (72 px) arranca donde termina la vereda; u se aleja de la calle vertical y v de la horizontal.
+function cornerLot(a, b, sx, sy, kind){
+  const ends = n => new Set(city.edges.filter(e => e.name === n || e.name.startsWith(n + ' de ')).flatMap(e => [e.u, e.v]));
+  const A = ends(a), ids = [...ends(b)].filter(v => A.has(v)).sort((p, q) => sy * (city.nodes[q][1] - city.nodes[p][1]));
+  if (!ids.length) return null;
+  const [nx, ny] = city.nodes[ids[0]], first = f => { for (let k = 1; k < 90; k++) if (f(k)) return k; return 0; };
+  const u0 = first(k => city.surface(nx + sx*k, ny + sy*50) === 3), v0 = first(k => city.surface(nx + sx*50, ny + sy*k) === 3);
+  if (!u0 || !v0) return null;
+  // Arranca 2 px antes, sobre la vereda, para que no quede ningún borde sólido entre la vereda y la playa.
+  const L = 72, ox = Math.round(nx + sx*(u0 - 2)), oy = Math.round(ny + sy*(v0 - 2)), X = (u, w) => sx > 0 ? ox + u : ox + 1 - u - w, Y = (v, h) => sy > 0 ? oy + v : oy + 1 - v - h;
+  const solids = [], lot = { kind, L, x: Math.round(X(0, L)), y: Math.round(Y(0, L)), solids, draw: [] };
+  // put(u,v,w,h,color,sólido): en coordenadas de la playa
+  lot.put = (u, v, w, h, col, hard) => { const r = [X(u, w), Y(v, h), w, h]; lot.draw.push([...r, col]); if (hard) solids.push(r); return r; };
+  lot.solid = (x, y) => solids.some(([a, c, w, h]) => x >= a && x < a + w && y >= c && y < c + h);
+  lot.zone = (u, v, w, h) => { const [x, y] = [X(u, w), Y(v, h)]; ZONES.push({ kind, x, y, w, h, t: 0, done: false }); };
+  lot.put(0, 0, L, L, kind === 'fuel' ? '#5a5d6a' : '#4f525e');
+  if (kind === 'fuel'){
+    lot.put(46, 44, 24, 26, '#9a9a9a', true); lot.put(47, 45, 22, 24, '#e9e9e9'); lot.put(47, 45, 22, 4, '#d62828');   // minimercado
+    for (const u of [10, 36]){ lot.put(u, 14, 6, 30, '#c9c9c9', true); for (const v of [18, 34]){ lot.put(u + 1, v, 4, 6, '#d62828'); lot.put(u + 2, v + 1, 2, 2, '#ffe98a'); } }
+    lot.put(60, 4, 6, 16, '#f4f1e6', true); lot.put(61, 6, 4, 2, '#d62828'); lot.put(61, 10, 4, 1, '#f2c53d'); lot.put(61, 14, 4, 1, '#f2c53d');   // cartel de precios
+    lot.zone(16, 12, 20, 34);
+  } else {
+    lot.put(38, 2, 32, 22, P.grass, true); lot.put(48, 8, 6, 6, P.tree2); lot.put(60, 12, 6, 6, P.tree1);
+    lot.put(34, 30, 36, 38, '#8f2420', true); lot.put(35, 31, 34, 36, '#c8352e'); lot.put(35, 60, 34, 4, '#f2c53d');                   // local
+    lot.put(44, 38, 16, 4, '#d9893a'); lot.put(43, 42, 18, 2, '#4ea84a'); lot.put(43, 44, 18, 3, '#6b3a1e'); lot.put(44, 47, 16, 3, '#d9893a');  // hamburguesa
+    lot.put(33, 40, 2, 12, '#a8dcf2');                                                                                                      // ventanilla
+    lot.zone(12, 36, 20, 22);
+  }
+  POIS.push({ x: lot.x + L/2, y: lot.y + L/2, kind });
+  return lot;
+}
+if (city) LOTS = [cornerLot('Avenida General Roca', '9 de Julio', 1, -1, 'fuel'), cornerLot('Santiago del Estero', '25 de Mayo', 1, -1, 'food')].filter(Boolean);
+// Se dibujan en pantalla en cada cuadro, no sobre el plano grande: en celulares, dibujar en el plano ya pintado lo dejaba sin manzanas.
+function drawLots(ox, oy){ for (const L of LOTS){ if (L.x - ox > vw || L.y - oy > vh || L.x + L.L - ox < 0 || L.y + L.L - oy < 0) continue;
+  for (const [x, y, w, h, c] of L.draw){ ctx.fillStyle = c; ctx.fillRect(Math.round(x) - ox, Math.round(y) - oy, w, h); } } }
+if(city){
+  const loadImg=l=>new Promise(ok=>{const im=new Image();im.onload=()=>{l.img=im;ok();};im.onerror=()=>ok();im.src=l.src;});
+  const font=document.fonts?document.fonts.load('8px "Press Start 2P"').catch(()=>{}):null;
+  Promise.all([font,...LANDMARKS.map(loadImg),...PLAZAS.map(loadImg),...PLAZAS.filter(p=>p.center).map(p=>loadImg(p.center))]).then(()=>{
+    city.paint(g,P,[...LANDMARKS,...PLAZAS].filter(l=>l.img).concat(PEATONALES));mapThumb.getContext('2d').drawImage(world,0,0,144,144);});
+}
 // v0.12: marco de vereda (se dibuja aparte, alrededor del mundo)
 const rim = document.createElement('canvas'); rim.width = rim.height = city ? 1 : W + 2*M;
 if(!city){ const r = rim.getContext('2d'), N = W + 2*M;
@@ -552,7 +640,9 @@ if(city){
   for(let n=0;n<32 && traffic.length<25;n++){
     const d=city.trafficAt(n);
     if(Math.hypot(d.x-car.x,d.y-car.y)<100||traffic.some(t=>Math.hypot(t.x-d.x,t.y-d.y)<30))continue;
-    traffic.push({...d,spr:carSprite(CAR_COLORS[n%CAR_COLORS.length]),base:28+(n%5)*2});
+    // Cada quinto vehículo es un colectivo de la línea 4 (más largo y más lento).
+    const bus=n%5===2;
+    traffic.push({...d,spr:bus?BUS:carSprite(CAR_COLORS[n%CAR_COLORS.length]),base:bus?22:28+(n%5)*2,long:bus?10:0});
   }
 } else for (let n=0, tries=0; n<TRAFFIC_N && tries<2000; tries++){
   const i = Math.floor(Math.random()*(NB+1)), j = Math.floor(Math.random()*(NB+1)), d = Math.floor(Math.random()*4);
@@ -681,7 +771,7 @@ addEventListener('keydown', e => { const m = { Digit1:'1', Digit2:'2', Digit3:'3
 setGear('N');
 
 const toastEl = document.getElementById('toast'); let toastT = 0;
-function toast(msg, ms){ toastEl.textContent = msg; toastEl.style.display = 'block'; clearTimeout(toastT);
+function toast(msg, ms, html){ if (html) toastEl.innerHTML = html; else toastEl.textContent = msg; toastEl.style.display = 'block'; clearTimeout(toastT);
   toastT = setTimeout(() => { toastEl.style.display = 'none'; }, ms || 3500); }
 
 // ---------- Música (chiptune generada con Web Audio, sin archivos externos) ----------
@@ -834,7 +924,7 @@ try { const t = JSON.parse(localStorage.getItem(TAXI_KEY) || 'null'); if (t){ ta
 function saveTaxi(){ try { localStorage.setItem(TAXI_KEY, JSON.stringify({ money: taxi.money, trips: taxi.trips })); } catch(e){} }
 // Punto en la vereda donde está la persona (px,py) y punto del carril pegado al cordón donde para el taxi (rx,ry)
 function curbSpot(){
-  if(city)return {...city.curb(),shirt:pick(SHIRTS),hair:pick(HAIR)};
+  if(city){let s=city.curb();for(let k=0;k<20&&(closedAt(s.rx,s.ry)||closedAt(s.px,s.py));k++)s=city.curb();return {...s,shirt:pick(SHIRTS),hair:pick(HAIR)};}
   const i = Math.floor(Math.random()*NB), j = Math.floor(Math.random()*NB), side = Math.floor(Math.random()*4);
   const bx = i*STEP + RW, by = j*STEP + RW, o = Math.round(24 + Math.random()*(BS - 48));
   const sp = side===0 ? { px:bx+o, py:by+4, rx:bx+o, ry:by-12 }
@@ -846,6 +936,19 @@ function curbSpot(){
 function spotBetween(x, y, dMin, dMax){
   for (let k = 0; k < 200; k++){ const s = curbSpot(), d = Math.hypot(s.rx - x, s.ry - y); if (d >= dMin && d <= dMax) return s; }
   return curbSpot();
+}
+// Tucumán: el pasajero pide un lugar real. A veces un edificio emblemático; si no, la plaza o la esquina del destino.
+function cityDrop(){
+  const L = LANDMARKS.filter(l => l.img);
+  if (L.length && Math.random() < 0.3){
+    const l = pick(L), [rx, ry, rw, rh] = l.rect || [l.spot.x, l.spot.y, l.spot.w, l.spot.h], cx = rx + rw/2, cy = ry + rh/2;
+    let best = null, bd = 1e9;
+    for (let k = 0; k < 300; k++){ const s = curbSpot(), d = Math.hypot(s.rx - cx, s.ry - cy);
+      if (d < bd && Math.hypot(s.rx - taxi.pick.rx, s.ry - taxi.pick.ry) > 300){ best = s; bd = d; } }
+    if (best && bd < 140) return { ...best, name: l.name };
+  }
+  const s = spotBetween(taxi.pick.rx, taxi.pick.ry, 450, 1100), n = city.place(s.rx, s.ry);
+  return { ...s, name: n ? (/^plaza/i.test(n) ? 'la ' : '') + n : '' };
 }
 function newFare(){ taxi.long = null; taxi.pick = spotBetween(car.x, car.y, 150, 650); taxi.drop = null; taxi.state = 'wait'; taxi.t = 0; }
 function taxiNear(s){ return Math.hypot(car.x - s.rx, car.y - s.ry) < 30 && Math.abs(car.v) < 14; }
@@ -865,9 +968,10 @@ function updateTaxi(dt){
         updateGate();
         toast('Quiere ir ' + LONG_NAME[taxi.long] + '. Tomá la autopista: la salida del norte.', 4500);
       } else {
-        taxi.drop = spotBetween(taxi.pick.rx, taxi.pick.ry, 450, 1100); taxi.drop.shirt = taxi.pick.shirt; taxi.drop.hair = taxi.pick.hair;
+        taxi.drop = city ? cityDrop() : spotBetween(taxi.pick.rx, taxi.pick.ry, 450, 1100); taxi.drop.shirt = taxi.pick.shirt; taxi.drop.hair = taxi.pick.hair;
         taxi.dist = Math.hypot(taxi.drop.rx - taxi.pick.rx, taxi.drop.ry - taxi.pick.ry);
-        toast('Subió un pasajero. Llevalo hasta la marca amarilla; la flecha indica hacia dónde.');
+        if (city && taxi.drop.name) toast('Subió un pasajero: «Llevame a ' + taxi.drop.name + ', por favor».', 4000);
+        else toast('Subió un pasajero. Llevalo hasta la marca amarilla; la flecha indica hacia dónde.');
       }
     }
   }
@@ -882,16 +986,142 @@ function updateTaxi(dt){
   else if (taxi.state === 'rest'){ if (taxi.t > 3) newFare(); }
 }
 
+// ---------- Guía turística (solo Tucumán) ----------
+// Paseo libre con puntos para visitar: al pasar cerca aparece una tarjeta corta y queda marcado.
+const GUIDE_KEY = cityKey('paseoRojo.guia');
+const GUIDE = city ? [
+  { id: 'independencia', name: 'Plaza Independencia', plaza: 'Plaza Independencia', text: 'La plaza principal. La Estatua de la Libertad es de Lola Mora, escultora tucumana (1904).' },
+  { id: 'gobierno', name: 'Casa de Gobierno', mark: 'la Casa de Gobierno', text: 'Se levantó donde estaba el Cabildo y se inauguró el 9 de julio de 1912.' },
+  { id: 'catedral', name: 'Catedral', mark: 'la Catedral', text: 'Templo neoclásico frente a la plaza principal. Se consagró en 1856.' },
+  { id: 'sanfrancisco', name: 'Iglesia San Francisco', mark: 'la Iglesia San Francisco', text: 'Templo y convento de los franciscanos, en 25 de Mayo y San Martín.' },
+  { id: 'historica', name: 'Casa Histórica', mark: 'la Casa Histórica', text: 'Acá se declaró la independencia, el 9 de julio de 1816. La sala de la jura es la original.' },
+  { id: 'congreso', name: 'Peatonal Congreso', walk: 0, text: 'La calle lleva el nombre del Congreso de 1816, que sesionó en la Casa Histórica.' },
+  { id: 'teatro', name: 'Teatro San Martín', mark: 'el Teatro San Martín', text: 'Abrió en 1912 con el nombre de Teatro Odeón.' },
+  { id: 'urquiza', name: 'Plaza Urquiza', plaza: 'Plaza Urquiza', text: 'Frente al Teatro San Martín. Clásica para bailar tango y andar en skate.' },
+  { id: 'belgrano', name: 'Plaza Belgrano', plaza: 'Plaza Belgrano', text: 'Era el Campo de las Carreras: acá Belgrano ganó la Batalla de Tucumán, el 24 de septiembre de 1812.' },
+  { id: 'alberdi', name: 'Plaza Alberdi', plaza: 'Plaza Alberdi', text: 'Frente a la vieja Estación Mitre. La estatua es de Juan Bautista Alberdi, tucumano, autor de las «Bases».' },
+] : [];
+// Rectángulo de cada punto [x0,y0,x1,y1]; el de los edificios se conoce recién al pintar el plano.
+function guideBox(s){
+  if (s.mark){ const l = LANDMARKS.find(x => x.name === s.mark); if (!l) return null;
+    const [x, y, w, h] = l.rect || [l.spot.x, l.spot.y, l.spot.w, l.spot.h]; return [x, y, x + w, y + h]; }
+  if (s.plaza){ const i = window.TUCUMAN_MAP.parkNames.indexOf(s.plaza), p = city.parks[i]; if (!p || !p.length) return null;
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+  const w = PEATONALES[s.walk]?.walk; if (!w) return null;
+  return [Math.min(w.x0, w.x1) - w.half, Math.min(w.y0, w.y1) - w.half, Math.max(w.x0, w.x1) + w.half, Math.max(w.y0, w.y1) + w.half];
+}
+const guideSpots = GUIDE.filter(guideBox);
+const guide = { on: false, seen: new Set() };
+try { for (const id of JSON.parse(localStorage.getItem(GUIDE_KEY) || '[]')) if (guideSpots.some(s => s.id === id)) guide.seen.add(id); } catch(e){}
+const GUIDE_NEAR = 46;                       // px desde el borde del lugar
+function updateGuide(){
+  if (!guide.on) return;
+  for (const s of guideSpots){
+    if (guide.seen.has(s.id)) continue;
+    const [x0, y0, x1, y1] = guideBox(s), dx = Math.max(x0 - car.x, 0, car.x - x1), dy = Math.max(y0 - car.y, 0, car.y - y1);
+    if (Math.hypot(dx, dy) > GUIDE_NEAR) continue;
+    guide.seen.add(s.id); try { localStorage.setItem(GUIDE_KEY, JSON.stringify([...guide.seen])); } catch(e){}
+    const n = guide.seen.size, all = guideSpots.length;
+    toast('', n === all ? 7000 : 6000, '<b>' + s.name + '</b><br>' + s.text + '<br><small>' + (n === all ? '¡Recorriste los ' + all + ' puntos!' : n + '/' + all) + '</small>');
+    return;
+  }
+}
+
+// ---------- Eventos del centro (solo Tucumán) ----------
+// Cada tanto se corta una cuadra unos minutos: feria, marcha o procesión frente a la Catedral.
+// Los autos (y el colectivo de la 4) eligen otro camino; el jugador choca con las vallas.
+const EV_KINDS = { feria: 'Feria', marcha: 'Marcha', procesion: 'Procesión' };
+const EV_LEN = 180, EV_FIRST = 70, EV_GAP = () => 150 + Math.random()*120;   // segundos de juego
+const ev = { next: EV_FIRST, t: 0, kind: null };
+const routeEdges = city ? new Set(city.routes.map(d => d.e)) : null;
+const segDist = (e, x, y) => { const t = clamp((x-e.x)*e.dx + (y-e.y)*e.dy, 0, e.len); return Math.hypot(e.x + e.dx*t - x, e.y + e.dy*t - y); };
+// Una cuadra entera, de esquina a esquina: OSM a veces la parte en tramos cortos.
+const nodeNb = city ? (() => { const d = city.nodes.map(() => new Set()); for (const e of city.edges){ d[e.u].add(e.v); d[e.v].add(e.u); } return d; })() : null;
+function cuadra(e){
+  const set = new Set([e]), ends = [];
+  for (const start of [e.u, e.v]){ let node = start, prev = e;
+    while (nodeNb[node].size === 2){ const nx = city.edges.find(q => q !== prev && (q.u === node || q.v === node)); if (!nx || set.has(nx)) break;
+      set.add(nx); prev = nx; node = nx.u === node ? nx.v : nx.u; }
+    ends.push(node); }
+  const [ax, ay] = city.nodes[ends[0]], [bx, by] = city.nodes[ends[1]], len = Math.hypot(bx - ax, by - ay) || 1;
+  return { set, e: { x: ax, y: ay, dx: (bx - ax)/len, dy: (by - ay)/len, len, half: e.half, name: e.name } };
+}
+function evStart(want){
+  const view = Math.max(vw, vh) * 0.75;
+  const fits = q => q && q.e.len > 110 && [...q.set].every(x => routeEdges.has(x)) && segDist(q.e, car.x, car.y) > view;
+  const named = city.edges.filter(e => e.name && !/^Avenida/.test(e.name) && e.kind !== 'service');
+  let kind = want || pick(['feria', 'marcha', 'procesion']), q = null;
+  const L = LANDMARKS.find(l => l.name === (kind === 'procesion' ? 'la Catedral' : 'la Casa de Gobierno'));
+  if (kind !== 'feria' && L){ const [x, y, w, h] = L.rect || [L.spot.x, L.spot.y, L.spot.w, L.spot.h], f = L.face || [-L.dir[0], -L.dir[1]];
+    const fx = x + w/2 + f[0]*(w/2 + 30), fy = y + h/2 + f[1]*(h/2 + 30);          // la calle frente a la fachada
+    const e = named.filter(e => segDist(e, fx, fy) < 60).sort((a, b) => segDist(a, fx, fy) - segDist(b, fx, fy))[0];
+    q = e && cuadra(e); if (!fits(q)) q = null; }
+  if (!q){ kind = 'feria'; const P0 = city.parks[window.TUCUMAN_MAP.parkNames.indexOf('Plaza Independencia')] || [[car.x, car.y]];
+    const cx = P0.reduce((s, p) => s + p[0], 0) / P0.length, cy = P0.reduce((s, p) => s + p[1], 0) / P0.length;
+    const near = named.filter(e => segDist(e, cx, cy) < 900);
+    for (let k = 0; k < 30 && near.length && !q; k++){ const c = cuadra(pick(near)); if (fits(c)) q = c; } }
+  if (!q){ ev.next = 20; return; }
+  const e = q.e;
+  closed = { e, set: q.set, t0: 28, t1: e.len - 28 }; ev.kind = kind; ev.t = 0;     // de cebra a cebra
+  // Los autos que estaban en esa cuadra (fuera de la vista) aparecen en otra.
+  for (const c of traffic) if (q.set.has(c.d.e)){ let d; do d = city.trafficAt(Math.floor(Math.random()*400)); while (q.set.has(d.d.e)); Object.assign(c, d); }
+  toast((kind === 'procesion' ? 'Procesión frente a la Catedral, en ' : kind === 'marcha' ? 'Marcha frente a la Casa de Gobierno, en ' : 'Feria en ') + e.name.replace(/ de \d{4}$/, '') + ': cuadra cortada por unos minutos.', 3800);
+}
+function updateEvents(dt){
+  if (!city) return;
+  if (closed){ ev.t += dt; if (ev.t > EV_LEN){ toast('Se levantó la ' + EV_KINDS[ev.kind].toLowerCase() + '. La calle ya está libre.', 2800); closed = null; ev.next = EV_GAP(); } return; }
+  ev.next -= dt; if (ev.next <= 0) evStart();
+}
+function drawEvent(ox, oy){
+  const c = closed; if (!c) return; const e = c.e, mid = (c.t0 + c.t1) / 2;
+  if (segDist(e, ox + vw/2, oy + vh/2) > Math.max(vw, vh)) return;
+  const H = e.half + 10, len = c.t1 - c.t0;
+  ctx.save(); ctx.translate(Math.round(e.x - ox), Math.round(e.y - oy)); ctx.rotate(Math.atan2(e.dy, e.dx));   // u: a lo largo, v: de costado
+  const r = k => { const q = Math.sin(k * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };   // azar fijo por persona
+  if (ev.kind === 'feria'){
+    for (let u = c.t0 + 10, k = 0; u < c.t1 - 22; u += 24, k++) for (const side of [-1, 1]){
+      const v = side < 0 ? -e.half + 1 : e.half - 13, col = ['#d62828','#2f6fd0','#4ea84a','#f2c53d','#8f5bc4'][(k*2 + (side > 0)) % 5];
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(u + 2, v + 2, 18, 12);
+      ctx.fillStyle = col; ctx.fillRect(u, v, 18, 12); ctx.fillStyle = '#f4f1e6'; for (let q = 3; q < 18; q += 6) ctx.fillRect(u + q, v, 3, 12);
+    }
+    for (let k = 0; k < len / 9; k++){ const u = c.t0 + 8 + ((r(k) * len + clock * (k % 2 ? 7 : -7)) % (len - 16) + (len - 16)) % (len - 16), v = (r(k + 50) - .5) * 8;
+      person(u, v, SHIRTS[k % SHIRTS.length], HAIR[k % HAIR.length], false); }
+  } else if (ev.kind === 'marcha'){
+    const run = len - 16, off = (clock * 5) % run;
+    for (let k = 0; k < len / 4; k++){ const u = c.t0 + 8 + (r(k) * run + off) % run, v = (r(k + 90) - .5) * (e.half * 1.6);
+      person(u, v, SHIRTS[k % SHIRTS.length], HAIR[k % HAIR.length], k % 3 === 0);
+      if (k % 7 === 0){ ctx.fillStyle = '#74acdf'; ctx.fillRect(u - 3, v - 9, 7, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(u - 3, v - 7, 7, 1); ctx.fillStyle = '#74acdf'; ctx.fillRect(u - 3, v - 6, 7, 2); } }
+  } else {
+    // Dos filas que avanzan despacio, en ronda; la imagen va en andas en el medio.
+    const run = len - 16, at = k => c.t0 + 8 + (k * 7 + clock * 3) % run;
+    for (let k = 1; k < run / 7; k++) for (const v of [-6, 6]) person(at(k), v + (k % 2), k % 4 ? '#e9e9e9' : '#1f1f1f', HAIR[k % HAIR.length], false);
+    const head = at(0); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(head - 5, -4, 12, 10); ctx.fillStyle = '#8a5a32'; ctx.fillRect(head - 6, -5, 12, 10);
+    ctx.fillStyle = '#f4f1e6'; ctx.fillRect(head - 2, -3, 4, 6); ctx.fillStyle = '#74acdf'; ctx.fillRect(head - 1, -2, 2, 4);
+  }
+  for (const u of [c.t0, c.t1 - 4]){                       // vallas a lo ancho de calle y vereda
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(u + 1, -H + 1, 4, 2*H);
+    for (let v = -H, n = 0; v < H; v += 4, n++){ ctx.fillStyle = n % 2 ? '#f4f1e6' : '#d62828'; ctx.fillRect(u, v, 4, Math.min(4, H - v)); } }
+  ctx.restore();
+  // Un cartel junto a la primera valla, sobre la vereda y siempre derecho
+  ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  const label = { feria: 'FERIA', marcha: 'MARCHA', procesion: 'PROCESION' }[ev.kind];
+  { const u = c.t0 + 2, x = Math.round(e.x + e.dx*u + e.dy*(e.half + 9) - ox), y = Math.round(e.y + e.dy*u - e.dx*(e.half + 9) - oy), w = ctx.measureText(label).width + 6;
+    ctx.fillStyle = '#f4f1e6'; ctx.fillRect(x - w/2 - 1, y - 5, w + 2, 11); ctx.fillStyle = '#c4561c'; ctx.fillRect(x - w/2, y - 4, w, 9);
+    txt(label, x, y - 2, '#ffffff'); }
+  ctx.textAlign = 'left';
+}
+
 // ---------- Menú y modos ----------
 const coarse = matchMedia('(pointer: coarse)').matches;
-document.getElementById(coarse ? 'howKeys' : 'howTouch').style.display = 'none';
 const startEl = document.getElementById('start'), menuBtn = document.getElementById('menu');
 function showStats(){ const parts = [];
   if (taxi.trips > 0) parts.push('Taxi: ' + taxi.trips + (taxi.trips === 1 ? ' viaje, ' : ' viajes, ') + money(taxi.money) + ' ganados.');
   if (extra.meals > 0) parts.push('Comidas: ' + extra.meals + '.');
+  if (guide.seen.size > 0) parts.push('Guía: ' + guide.seen.size + '/' + guideSpots.length + '.');
   document.getElementById('stats').textContent = parts.join(' '); }
 showStats();
-function startMode(isTaxi){
+function startMode(isTaxi, isTour){
+  guide.on = !!isTour;
   if (isTaxi !== taxi.on || taxi.state === 'off'){ taxi.on = isTaxi; if (isTaxi) newFare(); else taxi.state = 'off'; }
   updateGate();
   started = true; startEl.style.display = 'none';
@@ -903,6 +1133,9 @@ function startMode(isTaxi){
 }
 document.getElementById('goFree').addEventListener('click', () => startMode(false));
 document.getElementById('goTaxi').addEventListener('click', () => startMode(true));
+const goTour = document.getElementById('goTour'); goTour.hidden = !guideSpots.length;
+goTour.addEventListener('click', () => { startMode(false, true);
+  if (guide.seen.size < guideSpots.length) setTimeout(() => toast('Guía turística: pasá cerca de los puntos verdes del mapa (' + guide.seen.size + '/' + guideSpots.length + ').', 4500), 4600); });
 menuBtn.addEventListener('click', () => {
   if (hw.on) hwLeave();
   hw.to = null; hw.fade = 0;
@@ -943,10 +1176,10 @@ function hitsStatic(x,y,a){
 function hitsDynamic(x,y,a){
   const c = Math.cos(a), s = Math.sin(a);
   for (const t of traffic){
-    if (Math.abs(t.x-x) > 22 || Math.abs(t.y-y) > 22) continue;
+    if (t.off || Math.abs(t.x-x) > 32 || Math.abs(t.y-y) > 32) continue;
     const fx = Math.sin(t.a), fy = -Math.cos(t.a);
     for (const [px,py] of CAR_PTS){ const wx = x + px*c - py*s, wy = y + px*s + py*c;
-      for (const k of [-4,4]){ const ex = wx - (t.x + fx*k), ey = wy - (t.y + fy*k); if (ex*ex + ey*ey < 25) return true; } }
+      for (const k of t.long ? [-13,-4,4,13] : [-4,4]){ const ex = wx - (t.x + fx*k), ey = wy - (t.y + fy*k); if (ex*ex + ey*ey < 25) return true; } }
   }
   for (const p of peds){
     if (Math.abs(p.x-x) > 12 || Math.abs(p.y-y) > 12) continue;
@@ -1025,10 +1258,17 @@ function updatePlayer(dt){
 // ---------- Tráfico y peatones ----------
 function updateTraffic(dt){
   if(city){
+    // Siesta: la mitad de los autos se guarda (y vuelve después), siempre fuera de la pantalla.
+    const siesta=isSiesta(dayHour());
+    for(const [i,c] of traffic.entries()) if(i%2&&!!c.off!==siesta&&(Math.abs(c.x-cam.x)>vw/2+40||Math.abs(c.y-cam.y)>vh/2+40))c.off=siesta;
     for(const c of traffic){
+      if(c.off)continue;
       const fx=Math.sin(c.a),fy=-Math.cos(c.a);
-      const ahead=(o)=>{const dx=o.x-c.x,dy=o.y-c.y,z=dx*fx+dy*fy;return z>1&&z<27&&Math.abs(dx*fy-dy*fx)<8;};
-      if(!ahead(car)&&!traffic.some(o=>o!==c&&ahead(o)))city.advance(c,dt);
+      const ahead=(o)=>{if(o.off)return false;const dx=o.x-c.x,dy=o.y-c.y,z=dx*fx+dy*fy;return z>1&&z<27+(c.long||0)+(o.long||0)&&Math.abs(dx*fy-dy*fx)<8;};
+      // Semáforo al final de la cuadra: frena antes de la cebra si no está en verde; si ya la pisó, sigue.
+      const L=city.lightAt.get(c.d.v), rem=c.d.e.len-c.s;
+      const red=L&&rem<L.stop+24&&rem>L.stop+12&&city.lightState(L,city.axisOf(c.d.e),clock)!=='G';
+      if(!red&&!ahead(car)&&!traffic.some(o=>o!==c&&ahead(o)))city.advance(c,dt,undefined,closed?e=>closed.set.has(e):undefined);
     }
     return;
   }
@@ -1112,9 +1352,43 @@ function drawLights(ox,oy){
     drawHead(X+50, Y-12, sh);   // para los que van al oeste
   }
 }
+// ---------- Hora del día (solo Tucumán) ----------
+// Arranca en la hora real del teléfono; un día entero dura DAY_LEN segundos de juego.
+const DAY_LEN = 480; let DAY_START = (() => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; })();
+const dayHour = () => (DAY_START + clock / DAY_LEN * 24) % 24;
+const dayPhase = h => h < 5 || h >= 21 ? 'NOCHE' : h < 7 ? 'AMANECER' : h < 13 ? 'MAÑANA' : h < 17 ? 'SIESTA' : h < 19 ? 'TARDE' : 'ATARDECER';
+// Oscuridad: 0 de día, .6 de noche, con rampas al amanecer (5-7) y al atardecer (19-21).
+const dayDark = h => h >= 7 && h < 19 ? 0 : h >= 19 && h < 21 ? (h - 19) / 2 * .6 : h >= 5 && h < 7 ? (7 - h) / 2 * .6 : .6;
+const isSiesta = h => h >= 13.5 && h < 16.5;
+// Faroles: uno por esquina (nodos donde se cruzan 3 calles o más).
+const LAMPS = (() => { if (!city) return []; const deg = new Map();
+  for (const e of city.edges) for (const v of [e.u, e.v]) deg.set(v, (deg.get(v) || 0) + 1);
+  return [...deg].filter(([, n]) => n >= 3).map(([v]) => city.nodes[v]); })();
+const nightC = document.createElement('canvas');
+function drawNight(ox, oy){
+  const dark = dayDark(dayHour()); if (dark <= 0) return;
+  if (nightC.width !== vw || nightC.height !== vh){ nightC.width = vw; nightC.height = vh; }
+  const s = nightC.getContext('2d'); s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, vw, vh);
+  s.fillStyle = 'rgba(8,12,38,' + dark + ')'; s.fillRect(0, 0, vw, vh);
+  s.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { if (x < -r || y < -r || x > vw + r || y > vh + r) return;
+    const gr = s.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    s.fillStyle = gr; s.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  for (const [x, y] of LAMPS) hole(x - ox, y - oy, 48, .8);
+  const beam = (x, y, a, r) => hole(x - ox + Math.sin(a) * r * .8, y - oy - Math.cos(a) * r * .8, r, .9);
+  beam(car.x, car.y, car.a, 34);
+  for (const c of traffic) if (!c.off) beam(c.x, c.y, c.a, 22);
+  ctx.drawImage(nightC, 0, 0);
+  // Halo cálido de los faroles
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = dark * .35; ctx.fillStyle = '#ffcf6a';
+  for (const [x, y] of LAMPS){ const X = Math.round(x - ox), Y = Math.round(y - oy);
+    if (X > -4 && Y > -4 && X < vw + 4 && Y < vh + 4) ctx.fillRect(X - 1, Y - 1, 3, 3); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
 function drawCar(spr, x, y, a){
-  ctx.save(); ctx.translate(x+1, y+2); ctx.rotate(a); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fillRect(-5,-7,10,15); ctx.restore();
-  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(spr, -5, -8); ctx.restore();
+  const w = spr.width, h = spr.height;
+  ctx.save(); ctx.translate(x+1, y+2); ctx.rotate(a); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fillRect(-w/2,1-h/2,w,h-1); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(spr, -(w>>1), -(h>>1)); ctx.restore();
 }
 function person(x, y, shirt, hair, wave){
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x-1, y, 4, 2);
@@ -1213,9 +1487,21 @@ function drawZones(ox, oy){
 }
 
 let blink = 0;
+// Menú de Tucumán: la cámara pasea sola por los edificios conocidos, despacio y en ronda.
+// Usa dónde quedó dibujado cada edificio (rect, al terminar de pintar el plano); antes, el centro de su lugar.
+const TOUR_NAMES = ['la Casa de Gobierno', 'la Iglesia San Francisco', 'la Catedral', 'la Casa Histórica'];
+const tourPts = () => TOUR_NAMES.map(n => { const l = LANDMARKS.find(x => x.name === n); if (!l) return null;
+  const [x, y, w, h] = l.rect || [l.spot.x, l.spot.y, l.spot.w, l.spot.h]; return [x + w/2, y + h/2]; }).filter(Boolean);
+function tourAt(t){ const TOUR = tourPts();
+  const legs = TOUR.map((p, i) => { const q = TOUR[(i + 1) % TOUR.length]; return [p, q, Math.hypot(q[0]-p[0], q[1]-p[1]) / 30 + 3]; });
+  let r = t % legs.reduce((s, l) => s + l[2], 0);
+  for (const [p, q, d] of legs){ if (r < d){ const u = Math.min(1, r / (d - 3)), e = u*u*(3 - 2*u); return [p[0] + (q[0]-p[0])*e, p[1] + (q[1]-p[1])*e]; } r -= d; }
+  return TOUR[0];
+}
 function render(dt){
   const look = 0.45;
-  const tx = car.x + Math.sin(car.a)*car.v*look, ty = car.y - Math.cos(car.a)*car.v*look;
+  let tx = car.x + Math.sin(car.a)*car.v*look, ty = car.y - Math.cos(car.a)*car.v*look;
+  if (city && !started && LANDMARKS.length > 1){ [tx, ty] = tourAt(clock); ty += vh * 0.17; }   // el edificio queda arriba del menú
   const f = Math.min(1, 3*dt);
   cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f;
   cam.x = clamp(cam.x, vw/2 - M, world.width - vw/2 + M); cam.y = clamp(cam.y, vh/2 - M, world.height - vh/2 + M);
@@ -1237,11 +1523,19 @@ function render(dt){
 
   // Tráfico
   for (const c of traffic){ const x = Math.round(c.x - ox), y = Math.round(c.y - oy);
-    if (x < -12 || y < -12 || x > vw+12 || y > vh+12) continue; drawCar(c.spr, x, y, c.a); }
+    if (c.off || x < -20 || y < -20 || x > vw+20 || y > vh+20) continue; drawCar(c.spr, x, y, c.a); }
 
+  if(city){ drawLots(ox, oy); drawEvent(ox, oy); }
   drawTaxi(ox, oy);
   drawCar(taxi.on ? TAXI : PLAYER, Math.round(car.x - ox), Math.round(car.y - oy), car.a);
-  if(!city){drawLights(ox, oy);drawGate(ox, oy);drawZones(ox, oy);drawOverhead(ox, oy);}
+  if(city) drawNight(ox, oy);
+  drawZones(ox, oy);
+  if(!city){drawLights(ox, oy);drawGate(ox, oy);drawOverhead(ox, oy);}
+  else drawExit(ox, oy);
+  if(city)for(const L of city.lights){
+    if(L.x-ox<-60||L.y-oy<-60||L.x-ox>vw+60||L.y-oy>vh+60)continue;
+    for(const h of L.heads)drawHead(h.x-ox-2,h.y-oy-5,city.lightState(L,h.axis,clock));
+  }
 
   // Nubes: primero la sombra sobre el suelo, después la nube blanca semitransparente
   for (const c of clouds){ const x = Math.round(c.x - ox), y = Math.round(c.y - oy);
@@ -1263,32 +1557,43 @@ function render(dt){
     txt(s1, bx + 5, 8, '#f2c53d'); txt(s2, bx + 5, 19, '#f4f1e6'); if (s3) txt(s3, bx + 5, 30, '#4ee06a');
   }
 
+  if (guide.on){
+    ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top';
+    const s = 'GUIA ' + guide.seen.size + '/' + guideSpots.length, w = ctx.measureText(s).width + 10, bx = Math.round((vw - w) / 2);
+    ctx.fillStyle = 'rgba(12,14,22,.6)'; ctx.fillRect(bx, 4, w, 14); txt(s, bx + 5, 7, '#4ee06a');
+  }
   // Minimapa
   const mx = vw - mm - 5, my = MAP_TOP;
   const ratio = world.width/world.height;
   const mapW = mm*Math.min(1,ratio), mapH = mm*Math.min(1,1/ratio);
   const mapX = mx+(mm-mapW)/2, mapY = my+(mm-mapH)/2;
-  if(city&&started){
-    const street=city.street(car.x,car.y)||'Tucumán';
-    const label=street.length>35?street.slice(0,33)+'…':street;
-    ctx.font='bold 8px ui-monospace,monospace';ctx.textBaseline='top';ctx.textAlign='left';
-    const max=Math.min(vw-10,ctx.measureText(label).width+12),lx=Math.round((vw-max)/2);
-    const ly=Math.max(43,my+mm+17);
-    ctx.fillStyle='rgba(16,18,27,.88)';ctx.fillRect(lx,ly,max,13);
-    ctx.fillStyle='#f4f1e6';ctx.fillText(label,lx+5,ly+3,max-10);
+  if (city && taxi.on && taxi.drop?.name && (taxi.state === 'ride' || taxi.state === 'alight')){
+    const label = ('A ' + taxi.drop.name).toUpperCase().replace(/[ÁÉÍÓÚ]/g, c => 'AEIOU'['ÁÉÍÓÚ'.indexOf(c)]);
+    ctx.font = '8px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const w = Math.min(vw - 10, ctx.measureText(label).width + 12), lx = Math.round((vw - w) / 2), ly = Math.max(43, my + mm + 17);
+    ctx.fillStyle = 'rgba(16,18,27,.88)'; ctx.fillRect(lx, ly, w, 14);
+    ctx.fillStyle = '#f2c53d'; ctx.fillText(label, lx + 6, ly + 3, w - 12);
   }
   ctx.fillStyle = '#0d0f17'; ctx.fillRect(mx-2, my-2, mm+4, mm+4);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(mapThumb, mapX, mapY, mapW, mapH); ctx.imageSmoothingEnabled = false;
   blink += dt;
-  for (const pt of city ? [] : POIS){ const px = Math.round(mapX + pt.x/world.width*mapW), py = Math.round(mapY + pt.y/world.height*mapH);
+  for (const pt of POIS){ const px = Math.round(mapX + pt.x/world.width*mapW), py = Math.round(mapY + pt.y/world.height*mapH);
     ctx.fillStyle = '#000'; ctx.fillRect(px-2, py-2, 5, 5); ctx.fillStyle = pt.kind === 'fuel' ? '#f2c53d' : '#4ee06a'; ctx.fillRect(px-1, py-1, 3, 3); }
+  if (guide.on && (blink % 1) < 0.7) for (const s of guideSpots){ if (guide.seen.has(s.id)) continue;
+    const [x0, y0, x1, y1] = guideBox(s), px = Math.round(mapX + (x0 + x1)/2/world.width*mapW), py = Math.round(mapY + (y0 + y1)/2/world.height*mapH);
+    ctx.fillStyle = '#000'; ctx.fillRect(px-2, py-2, 4, 4); ctx.fillStyle = '#4ee06a'; ctx.fillRect(px-1, py-1, 2, 2); }
+  if (closed && (blink % 0.8) < 0.5){ const e = closed.e, m = e.len / 2, px = Math.round(mapX + (e.x + e.dx*m)/world.width*mapW), py = Math.round(mapY + (e.y + e.dy*m)/world.height*mapH);
+    ctx.fillStyle = '#000'; ctx.fillRect(px-2, py-2, 5, 5); ctx.fillStyle = '#ff8a3a'; ctx.fillRect(px-1, py-1, 3, 3); }
   // Indicador de nafta debajo del minimapa
   { const gy = my + mm + 5, low = extra.fuel < 0.15;
     ctx.fillStyle = 'rgba(12,14,22,.7)'; ctx.fillRect(mx-2, gy-1, mm+4, 9);
     ctx.fillStyle = '#2a2d38'; ctx.fillRect(mx, gy+1, mm, 5);
     ctx.fillStyle = low ? '#e84a4a' : extra.fuel < 0.35 ? '#f2c53d' : '#4ee06a'; ctx.fillRect(mx, gy+1, Math.round(mm * extra.fuel), 5);
     if (low && (blink % 1) < 0.6){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top';
-      txt('RESERVA', mx, gy + 9, '#e84a4a'); } }
+      txt('RESERVA', mx, gy + 9, '#e84a4a'); }
+    if (city){ ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top';
+      const h = dayHour(), hh = String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.floor(h % 1 * 6) * 10).padStart(2,'0');
+      const t_ = hh + ' ' + dayPhase(h); txt(t_, Math.round(mx + mm + 2 - ctx.measureText(t_).width), gy + (low ? 18 : 9), '#f4f1e6'); } }
   const dx = Math.round(mapX + car.x/world.width*mapW), dy = Math.round(mapY + car.y/world.height*mapH);
   ctx.fillStyle = (blink % 0.8) < 0.5 ? '#ffffff' : '#000000'; ctx.fillRect(dx-2, dy-2, 5, 5);
   ctx.fillStyle = taxi.on ? '#f2c53d' : '#d62828'; ctx.fillRect(dx-1, dy-1, 3, 3);
@@ -1386,13 +1691,28 @@ const HW_THEMES = {
 };
 function pickTheme(prev){ const o = Object.keys(HW_THEMES).filter(k => k !== prev); return o[Math.floor(Math.random()*o.length)]; }
 
+// Tucumán: la salida a la Ruta 9 es el final este de Sarmiento (sigue como Av. Gobernador del Campo).
+// Se vuelve por la mano que va al oeste, mirando a la ciudad.
+const CITY_EXIT = city && (() => { const es = city.edges.filter(e => e.name === 'Avenida Gobernador del Campo'); if (!es.length) return null;
+  const x = Math.max(...es.flatMap(e => [e.x, e.xx])), west = es.filter(e => e.dx < -0.5).sort((a, b) => b.x - a.x)[0], east = es.filter(e => e.dx > 0.5).sort((a, b) => b.xx - a.xx)[0];
+  if (!west || !east) return null;
+  return { x: x - 2, y: (west.y + east.yy) / 2, back: { x: west.x - 14, y: west.y, a: -Math.PI/2 } }; })();
+function hwSpot(){ const b = CITY_EXIT ? CITY_EXIT.back : { x: GATE_X + 12, y: 8, a: Math.PI }; car.x = b.x; car.y = b.y; car.a = b.a; }
+function drawExit(ox, oy){
+  if (!CITY_EXIT) return; const x = Math.round(CITY_EXIT.x - 34 - ox), y = Math.round(CITY_EXIT.y - 40 - oy);
+  if (x > vw + 40 || x < -60 || y > vh + 20 || y < -40) return;
+  ctx.font = '6px "Press Start 2P", ui-monospace, monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  const t = gateOpen ? 'RUTA 9 >' : 'CERRADA', w = ctx.measureText(t).width + 8;
+  ctx.fillStyle = '#f4f1e6'; ctx.fillRect(x - w/2 - 1, y - 1, w + 2, 13); ctx.fillStyle = gateOpen ? '#1f7a46' : '#8a2f2f'; ctx.fillRect(x - w/2, y, w, 11);
+  txt(t, x, y + 3, '#ffffff'); ctx.textAlign = 'left';
+}
 function hwEnter(){
   // La partida queda guardada en la ciudad, ya de vuelta en la salida: si se cierra la app, reaparece ahí.
-  car.x = GATE_X + 12; car.y = 8; car.a = Math.PI; save();
+  hwSpot(); save();
   const trip = taxi.on && taxi.state === 'ride' && taxi.long;
-  const route = trip ? [trip, trip === 'mar' ? 'montana' : 'mar', 'ciudad'] : Math.random() < 0.5 ? ['mar','montana','ciudad'] : ['montana','mar','ciudad'];
+  const route = trip ? [trip, trip === 'mar' ? 'montana' : 'mar', 'ciudad'] : city ? ['montana','ciudad'] : Math.random() < 0.5 ? ['mar','montana','ciudad'] : ['montana','mar','ciudad'];
   Object.assign(hw, { on: true, x: 0, dist: 0, spawn: 120, cars: [mkVehicle('car', -0.66, 240, 55), mkVehicle('car', 0.66, 430, 55)], theme: pickTheme(hw.theme), pan: 0, park: null, flash: 0, place: 'ciudad', prev: 'ciudad', mix: 1, border: -1e9, enter: null, route, placeAt: 3000, stopAt: HW_EXIT_EVERY/2, exitAt: trip ? 1e12 : HW_EXIT_EVERY, destAt: trip ? 4400 : 1e12, tollAt: 2500, tollT: 0, tollWarn: false, holes: [], holeIn: 900, warned: false, ghost: 0, shake: 0 });
-  toast(trip ? 'Autopista. Seguí hasta la bajada naranja y arrimate a la derecha.' : 'Autopista. Para volver a la ciudad, ponete a la derecha cuando aparezca la salida.', 4000);
+  toast(city ? 'Ruta 9. Para volver a la ciudad, ponete a la derecha cuando aparezca la salida.' : trip ? 'Autopista. Seguí hasta la bajada naranja y arrimate a la derecha.' : 'Autopista. Para volver a la ciudad, ponete a la derecha cuando aparezca la salida.', 4000);
 }
 // Parada en el parador: carga nafta y café. Se sigue viaje al poner un cambio.
 function hwPark(kind){ hw.enter = null; if (kind === 'dest') hw.destAt = 1e12; else hw.stopAt += HW_EXIT_EVERY; hw.park = { kind: kind || 'park', t: 0, done: false }; hw.holes = []; hw.cars = []; car.v = 0; setGear('N'); }
@@ -1403,7 +1723,7 @@ function hwLeave(){
   hw.on = false; hw.cars = []; hw.park = null;
   if (taxi.on && taxi.state === 'return'){ taxi.state = 'rest'; taxi.t = 0; }
   updateGate();
-  car.x = GATE_X + 12; car.y = 8; car.a = Math.PI; car.v = Math.min(Math.max(car.v, 0), 25); car.steer = 0;
+  hwSpot(); car.v = Math.min(Math.max(car.v, 0), 25); car.steer = 0;
   cam.x = car.x; cam.y = car.y; save();
   toast('De vuelta en la ciudad.', 2200);
 }
@@ -1766,6 +2086,9 @@ function drawGate(ox, oy){
 if(['localhost','127.0.0.1','[::1]'].includes(location.hostname) && new URLSearchParams(location.search).has('test')){
   window.cityCruiseTest=()=>({city:!!city,x:car.x,y:car.y,a:car.a,travel:odo,started,taxi:taxi.on,
     state:taxi.state,pick:taxi.pick,drop:taxi.drop,v:car.v,gear,street:city?.street(car.x,car.y),surface:surfAt(car.x,car.y)});
+  // Prueba de destinos con nombre: deja al pasajero arriba como si hubiera subido en (x,y).
+  window.cityCruiseBoard=(x=car.x,y=car.y)=>{taxi.on=true;taxi.pick={...curbSpot(),rx:x,ry:y};taxi.state='board';taxi.t=1;};
+  window.cityCruiseDebug={world,city,LOTS,ZONES,CITY_EXIT,extra,hw,LANDMARKS,PLAZAS,traffic,car,ev,closed:()=>closed,evStart,setHour:h=>{DAY_START=((h-clock/DAY_LEN*24)%24+24)%24;}};
 }
 let last = performance.now();
 function frame(t){
@@ -1777,8 +2100,9 @@ function frame(t){
     renderHighway();
   } else {
     updateTraffic(dt); updatePeds(dt);
-    if (started){ updatePlayer(dt); updateTaxi(dt); if(!city)updateStops(dt);
-      if (!city && gateOpen && car.y < -M + 14 && car.x >= GATE_X && car.x < GATE_X + RW) hwGo('highway'); }
+    if (started){ updatePlayer(dt); updateTaxi(dt); updateGuide(); updateEvents(dt); updateStops(dt);
+      if (!city && gateOpen && car.y < -M + 14 && car.x >= GATE_X && car.x < GATE_X + RW) hwGo('highway');
+      if (CITY_EXIT && gateOpen && car.x > CITY_EXIT.x && Math.abs(car.y - CITY_EXIT.y) < 30) hwGo('highway'); }
     render(dt);
   }
   updateHighwayFade(dt);
