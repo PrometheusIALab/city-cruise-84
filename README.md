@@ -2,7 +2,7 @@
 
 Juego arcade indie de manejo con vista cenital y estética de los 80 (8 bits). Recorrés una ciudad en un auto rojo o en un taxi, sin reloj, sin vidas y sin game over. **El objetivo es relajarse y pasear.**
 
-▶ **Jugar:** https://chatgpt-prometheus.github.io/city-cruise-84/
+▶ **Jugar:** https://prometheusialab.github.io/city-cruise-84/
 
 ## Cómo se juega
 
