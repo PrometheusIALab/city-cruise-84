@@ -1273,8 +1273,9 @@ function render(dt){
     const label=street.length>35?street.slice(0,33)+'…':street;
     ctx.font='bold 8px ui-monospace,monospace';ctx.textBaseline='top';ctx.textAlign='left';
     const max=Math.min(vw-10,ctx.measureText(label).width+12),lx=Math.round((vw-max)/2);
-    ctx.fillStyle='rgba(16,18,27,.88)';ctx.fillRect(lx,43,max,13);
-    ctx.fillStyle='#f4f1e6';ctx.fillText(label,lx+5,46,max-10);
+    const ly=Math.max(43,my+mm+17);
+    ctx.fillStyle='rgba(16,18,27,.88)';ctx.fillRect(lx,ly,max,13);
+    ctx.fillStyle='#f4f1e6';ctx.fillText(label,lx+5,ly+3,max-10);
   }
   ctx.fillStyle = '#0d0f17'; ctx.fillRect(mx-2, my-2, mm+4, mm+4);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(mapThumb, mapX, mapY, mapW, mapH); ctx.imageSmoothingEnabled = false;
