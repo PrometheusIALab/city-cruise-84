@@ -253,7 +253,8 @@ const TAXI = taxiSprite();
 
 // ---------- Construcción del mundo (se dibuja una sola vez) ----------
 const world = document.createElement('canvas'); world.width = city?.width || W; world.height = city?.height || W;
-const g = world.getContext('2d');
+// En memoria común (no en la placa de video): en celulares el plano grande perdía manzanas y edificios ya pintados.
+const g = world.getContext('2d', { willReadFrequently: true });
 const rect = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
 function disc(cx,cy,r,c){ g.fillStyle = c; for (let dy=-r; dy<=r; dy++){ const dx = Math.floor(Math.sqrt(r*r-dy*dy)); g.fillRect(cx-dx,cy+dy,dx*2+1,1); } }
 function ellipse(cx,cy,a,b,c,mark){ g.fillStyle = c; for (let dy=-b; dy<=b; dy++){ const dx = Math.floor(a*Math.sqrt(1-(dy*dy)/(b*b)));
@@ -1317,7 +1318,7 @@ function updatePeds(dt){
 }
 
 // ---------- Render ----------
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'), ctx = cv.getContext('2d', { willReadFrequently: true });   // igual que el plano: copiar entre lienzos en memoria es rápido
 const wrap = document.getElementById('wrap');
 let vw = 200, vh = 300, mm = 50;
 const MAP_TOP = 5;                 // la página de prueba privada lo baja para que no lo tape su botón
@@ -1368,7 +1369,7 @@ const nightC = document.createElement('canvas');
 function drawNight(ox, oy){
   const dark = dayDark(dayHour()); if (dark <= 0) return;
   if (nightC.width !== vw || nightC.height !== vh){ nightC.width = vw; nightC.height = vh; }
-  const s = nightC.getContext('2d'); s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, vw, vh);
+  const s = nightC.getContext('2d', { willReadFrequently: true }); s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, vw, vh);
   s.fillStyle = 'rgba(8,12,38,' + dark + ')'; s.fillRect(0, 0, vw, vh);
   s.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { if (x < -r || y < -r || x > vw + r || y > vh + r) return;
