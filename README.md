@@ -28,5 +28,5 @@ Un solo archivo `index.html` con JavaScript y Canvas 2D, sin frameworks ni compi
 ## Créditos
 
 - Desarrollado por PrometheusIALab. © 2026 PrometheusIALab.
-- Música: melodía del Concierto para piano n.º 1, op. 23, de Piotr Ilich Chaikovski (1875, dominio público), en arreglo chiptune propio. Notas tomadas del MIDI de [flutetunes.com](https://www.flutetunes.com/). El vals alternativo es una composición original.
+- Música: melodía del Concierto para piano n.º 1, op. 23, de Piotr Ilich Chaikovski (1875, dominio público), en arreglo chiptune propio. Notas revisadas contra la partitura de dominio público editada por P. Jurgenson (Moscú, 3.ª edición revisada por el autor), disponible en [IMSLP](https://imslp.org/wiki/Piano_Concerto_No.1,_Op.23_(Tchaikovsky,_Pyotr)). El vals alternativo es una composición original.
 - Fuente: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Google Fonts).
